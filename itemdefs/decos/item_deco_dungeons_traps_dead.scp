@@ -4389,7 +4389,7 @@ NAME=kotl sacrificial altar
 // Multis //
 ////////////
 
-[ITEMDEF m_kotl_sacrificial_altar_s]
+[MULTIDEF m_kotl_sacrificial_altar_s]
 ID=09d5f
 NAME=Kotl Sacrificial Altar
 TYPE=t_multi
@@ -4401,7 +4401,7 @@ COMPONENT=09d60,0,1
 COMPONENT=09d61,1,0
 COMPONENT=09d62,1,1
 
-[ITEMDEF m_kotl_sacrificial_altar_e]
+[MULTIDEF m_kotl_sacrificial_altar_e]
 ID=09d63
 NAME=Kotl Sacrificial Altar
 TYPE=t_multi
