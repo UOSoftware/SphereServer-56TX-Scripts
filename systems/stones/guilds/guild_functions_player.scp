@@ -30,7 +30,9 @@ REF1=<GUILD>
 
 IF (<REF1>)
 TAG0.GUILD_CHAT <ARGS>
-	REF1.ALLMEMBERS -1,SYSMESSAGE @0481,1,1 Guild:[<REF1.NAME>-<NAME>] <ARGS>
+	// Oyuncunun yazdigi metin sistem mesaji olarak gider: "{" silinir, yoksa client'in mesaj ici renk isareti
+	//  ({0481}metin{/}, sitede "Mesaj Ici Renk") lonca sohbetinde de calisirdi.
+	REF1.ALLMEMBERS -1,SYSMESSAGE @0481,1,1 <STRREMOVE {,Guild:[<REF1.NAME>-<NAME>] <ARGS>>
 ENDIF
 
 
