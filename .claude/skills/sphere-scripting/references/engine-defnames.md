@@ -39,7 +39,7 @@ Pakette tanımlı olmasa da motorun tanımladığı adlar (`src/scripts/defs_eng
 - house_types (3)
 - house_transfer_types (5)
 - serv_resource_types (60)
-- serv_log_utility (33)
+- serv_log_utility (34)
 - autoprivflags (11)
 - combatflags (17)
 - parryflags (6)
@@ -817,7 +817,8 @@ LOGM_KILLS = 010000
 LOGM_HTTP = 020000
 LOGM_NOCONTEXT = 040000
 LOGM_DEBUG = 080000
-LOGM_QTY = 0FFF00
+LOGM_API = 100000
+LOGM_QTY = 1FFF00
 ```
 
 ## autoprivflags

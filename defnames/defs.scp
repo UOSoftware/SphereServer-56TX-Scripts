@@ -701,6 +701,7 @@ LOGM_KILLS        = 010000 // Log player combat results.
 LOGM_HTTP         = 020000 // http protocol operations
 LOGM_NOCONTEXT    = 040000 // do not include context information
 LOGM_DEBUG        = 080000 // debug kind of message with "DEBUG:" prefix
-LOGM_QTY          = 0FFF00 // All masks.
+LOGM_API          = 100000 // API sunucusunun (WebLink) istekleri ve reddedilen bağlantıları (0.56TX)
+LOGM_QTY          = 1FFF00 // All masks.
 
 [EOF]
