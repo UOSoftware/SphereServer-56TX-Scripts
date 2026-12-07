@@ -382,6 +382,90 @@ f_onprofileshare
 //       LOCAL.Detail --> ayrıntı (İngilizce)
 
 
+[FUNCTION f_onweb_account_create]
+// EN: 56TX. Called when the site creates an account through the API (POST /v1/accounts, docs/WebLink.md), after all the
+//     rules passed and before the account is created. The account does not exist yet.
+//     Variables:
+//       ARGS                --> name of the new account
+//       LOCAL.Key           --> API key of the request (sphereApi.ini)
+//       LOCAL.RequestId     --> X-Request-Id of the request
+//       LOCAL.IP            --> address the request came from
+//       LOCAL.Email         --> e-mail address (empty: none)
+//       LOCAL.EmailVerified --> 1 the site already verified the address, 0 not
+//       LOCAL.WebUser       --> the site's user id (empty: none)
+//     Return:
+//       0 --> allow (default)
+//       1 --> deny: the site gets 409 refused_by_script, no account is created
+// TR: 56TX. Site API'den hesap açınca (POST /v1/accounts, docs/WebLink.md), bütün kurallar geçtikten sonra ve hesap
+//     açılmadan önce çağrılır. Hesap henüz yok.
+//     Değişkenler:
+//       ARGS                --> yeni hesabın adı
+//       LOCAL.Key           --> isteğin API anahtarı (sphereApi.ini)
+//       LOCAL.RequestId     --> isteğin X-Request-Id'si
+//       LOCAL.IP            --> isteğin geldiği adres
+//       LOCAL.Email         --> mail adresi (boş: yok)
+//       LOCAL.EmailVerified --> 1 site adresi onaylamış, 0 onaylamamış
+//       LOCAL.WebUser       --> sitenin kullanıcı kimliği (boş: yok)
+//     Dönüş:
+//       0 --> kabul (varsayılan)
+//       1 --> ret: site 409 refused_by_script alır, hesap açılmaz
+
+
+[FUNCTION f_onweb_account_update]
+// EN: 56TX. Called when the site changes an account through the API (PATCH /v1/accounts/<name>), after the rules passed
+//     and before anything is changed. Staff accounts (Counsel and above) are never changed through the API.
+//     Variables:
+//       ARGS                --> account name
+//       LOCAL.Key           --> API key of the request
+//       LOCAL.RequestId     --> X-Request-Id of the request
+//       LOCAL.IP            --> address the request came from
+//       LOCAL.Fields        --> fields changed, comma separated: password_md5, pin_md5, email, email_verified, web_user,
+//                               logout
+//       LOCAL.Email         --> e-mail address after the change
+//       LOCAL.EmailVerified --> 1 or 0 if it changes, empty if not
+//       LOCAL.WebUser       --> the site's user id after the change
+//     Return:
+//       0 --> allow (default)
+//       1 --> deny: the site gets 409 refused_by_script, nothing changes
+// TR: 56TX. Site API'den bir hesabı değiştirince (PATCH /v1/accounts/<ad>), kurallar geçtikten sonra ve bir şey
+//     değişmeden önce çağrılır. Personel hesapları (Counsel ve üstü) API'den hiç değiştirilmez.
+//     Değişkenler:
+//       ARGS                --> hesap adı
+//       LOCAL.Key           --> isteğin API anahtarı
+//       LOCAL.RequestId     --> isteğin X-Request-Id'si
+//       LOCAL.IP            --> isteğin geldiği adres
+//       LOCAL.Fields        --> değişen alanlar, virgülle: password_md5, pin_md5, email, email_verified, web_user, logout
+//       LOCAL.Email         --> değişiklikten sonraki mail adresi
+//       LOCAL.EmailVerified --> değişiyorsa 1 ya da 0, değişmiyorsa boş
+//       LOCAL.WebUser       --> değişiklikten sonraki sitenin kullanıcı kimliği
+//     Dönüş:
+//       0 --> kabul (varsayılan)
+//       1 --> ret: site 409 refused_by_script alır, hiçbir şey değişmez
+
+
+[FUNCTION f_onweb_account_delete]
+// EN: 56TX. Called before the site deletes an account through the API (DELETE /v1/accounts/<name>). Only accounts the API
+//     created that never logged in and have no characters can be deleted.
+//     Variables:
+//       ARGS            --> account name
+//       LOCAL.Key       --> API key of the request
+//       LOCAL.RequestId --> X-Request-Id of the request
+//       LOCAL.IP        --> address the request came from
+//     Return:
+//       0 --> allow (default)
+//       1 --> deny: the site gets 409 refused_by_script, the account stays
+// TR: 56TX. Site API'den bir hesabı silmeden önce çağrılır (DELETE /v1/accounts/<ad>). Sadece API'nin açtığı, hiç
+//     girilmemiş ve karakteri olmayan hesap silinebilir.
+//     Değişkenler:
+//       ARGS            --> hesap adı
+//       LOCAL.Key       --> isteğin API anahtarı
+//       LOCAL.RequestId --> isteğin X-Request-Id'si
+//       LOCAL.IP        --> isteğin geldiği adres
+//     Dönüş:
+//       0 --> kabul (varsayılan)
+//       1 --> ret: site 409 refused_by_script alır, hesap kalır
+
+
 
 //****************************************************************************
 // Char / Karakter
