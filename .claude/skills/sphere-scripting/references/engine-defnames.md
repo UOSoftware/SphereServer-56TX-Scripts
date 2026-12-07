@@ -39,7 +39,7 @@ Pakette tanımlı olmasa da motorun tanımladığı adlar (`src/scripts/defs_eng
 - house_types (3)
 - house_transfer_types (5)
 - serv_resource_types (60)
-- serv_log_utility (34)
+- serv_log_utility (35)
 - autoprivflags (11)
 - combatflags (17)
 - parryflags (6)
@@ -799,8 +799,9 @@ LOGL_CRIT = 02
 LOGL_ERROR = 03
 LOGL_WARN = 04
 LOGL_EVENT = 05
-LOGL_INFO = 06
-LOGL_SUCCESS = 07
+LOGL_DEPRECATED = 06
+LOGL_INFO = 07
+LOGL_SUCCESS = 08
 LOGL_QTY = 0F
 LOGF_CONSOLE_ONLY = 010
 LOGF_LOGFILE_ONLY = 020
