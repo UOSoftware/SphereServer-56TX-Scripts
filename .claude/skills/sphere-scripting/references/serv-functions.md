@@ -33,6 +33,7 @@ Motorun belirli olaylarda çağırdığı, pakette `[FUNCTION f_on...]` olarak t
 - f_axis_preload
 - f_onclient_exceed_network_quota
 - f_onclient_ping_flood
+- f_onclient_cheat
 - f_onclient_version
 - f_onclient_program
 - f_onclient_webidentity
@@ -616,6 +617,45 @@ TR: Bir client PingFloodWindow içinde PingFloodMax'tan çok ping gönderince ç
       0 --> sadece log satırı yazılır
       1 --> bir şey yapılmaz
       2 --> PingFloodAction (0 değilse bağlantı kesilir) (varsayılan)
+```
+
+## f_onclient_cheat
+
+```
+EN: 56TX. Called when a server-side cheat protection finds something: WalkSpeedCheck (walking faster than the
+    client allows, e.g. a speed hack) or the double-click limits (DClickDelay/DClickBurst, DClickSameItemDelay,
+    DClickSameCharDelay). At most once per type every 10 seconds; the findings in between are counted. The engine
+    never kicks or bans: decide here.
+    Variables:
+      SRC            --> client
+      ARGS           --> type: walkspeed, dclick, dclick_item, dclick_char
+      ARGN1          --> findings since the last call of this type
+      ARGN2          --> walkspeed: speed in percent of the client's own speed (0 = not measurable);
+                         dclick*: how many ms too early
+      ARGN3          --> 1 the step or the double-click was blocked, 0 only reported (WalkSpeedCheck=1)
+      ARGO           --> dclick*: the double-clicked object
+      LOCAL.Account  --> account name
+      LOCAL.IP       --> IP address
+      LOCAL.PingRate --> 0x73 pings in the last 10 seconds (ClassicUO sends one per second; more = faster clock)
+    Return:
+      1 --> no log line (the audit record is still written)
+TR: 56TX. Sunucu tarafı bir hile koruması bir şey bulunca çağrılır: WalkSpeedCheck (client'ın izin verdiğinden hızlı
+    yürüme, ör. speed hack) ya da çift tık sınırları (DClickDelay/DClickBurst, DClickSameItemDelay,
+    DClickSameCharDelay). Tür başına 10 saniyede en çok bir kez; aradaki bulgular sayılır. Motor kimseyi atmaz ya da
+    yasaklamaz: karar burada.
+    Değişkenler:
+      SRC            --> client
+      ARGS           --> tür: walkspeed, dclick, dclick_item, dclick_char
+      ARGN1          --> bu türün son çağrısından beri bulgu
+      ARGN2          --> walkspeed: hız, client'ın kendi hızının yüzdesi (0 = ölçülemedi);
+                         dclick*: kaç ms erken
+      ARGN3          --> 1 adım ya da çift tık engellendi, 0 sadece bildirildi (WalkSpeedCheck=1)
+      ARGO           --> dclick*: çift tıklanan nesne
+      LOCAL.Account  --> hesap adı
+      LOCAL.IP       --> IP adresi
+      LOCAL.PingRate --> son 10 saniyedeki 0x73 ping'i (ClassicUO saniyede bir atar; fazlası hızlı saat)
+    Dönüş:
+      1 --> log satırı yazılmaz (olay kaydı yine yazılır)
 ```
 
 ## f_onclient_version
