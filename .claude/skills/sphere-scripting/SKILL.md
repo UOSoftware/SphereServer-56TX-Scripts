@@ -334,3 +334,7 @@ dosyana ait hata yok; test satırları beklendiği gibi.
 - `SERV.NEWNPC` ile yaratılan NPC'nin çantası yoktur; eşyayı `NEW.CONT=<npc uid>` ile ver, çanta o anda açılır.
 - Satırda düz `<` `>`, kapanmamış parantez ve köşeli parantez ayrıştırıcıyı bozar.
 - Motorun anahtar kelimesiyle aynı adlı `[FUNCTION]` (`DISTANCE`, `ISPLAYER`...) uyarı alır ve motorunkini gölgeler.
+- `SERV.CLIENT.n` bağlantıların hepsidir: girişteki, karakter listesindeki, telnet. Karakteri olmayan bağlantıda karakter
+  anahtarı (`<SERV.CLIENT.n.NAME>`) hata verir; önce `<SERV.CLIENT.n.WORLDSTATE>`'e bak: 0 dünyada değil ya da oyun
+  bağlantısı değil, 1 bağlandı, 2 girişte, 3 karakter listesinde, 4 dünyada client'sız (linger, NPC), 5 oyunda.
+  Karakterde de var: linger'daki oyuncu `WORLDSTATE` 4, `ISONLINE` 0. `SERV.CLIENTS` kapanmakta olanları da sayar.
