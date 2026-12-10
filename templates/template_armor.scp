@@ -11,169 +11,169 @@ VERSION=0.56c
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Armor
-ITEM={ random_armor_gargish_stone 1 random_armor_gargish_plate 1 random_armor_gargish_leather 1 random_armor_gargish_cloth 1 random_armor_gargish_shields 1 }
+// ITEM={ random_armor_gargish_stone 1 random_armor_gargish_plate 1 random_armor_gargish_leather 1 random_armor_gargish_cloth 1 random_armor_gargish_shields 1 }
 
 [TEMPLATE random_armor_gargish_male]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Armor (male)
-ITEM={ random_armor_gargish_stone_male 1 random_armor_gargish_plate_male 1 random_armor_gargish_leather_male 1 random_armor_gargish_cloth_male 1 random_armor_gargish_shields 1 }
+// ITEM={ random_armor_gargish_stone_male 1 random_armor_gargish_plate_male 1 random_armor_gargish_leather_male 1 random_armor_gargish_cloth_male 1 random_armor_gargish_shields 1 }
 
 [TEMPLATE random_armor_gargish_female]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Armor (female)
-ITEM={ random_armor_gargish_stone_female 1 random_armor_gargish_plate_female 1 random_armor_gargish_leather_female 1 random_armor_gargish_cloth_female 1 random_armor_gargish_shields 1 }
+// ITEM={ random_armor_gargish_stone_female 1 random_armor_gargish_plate_female 1 random_armor_gargish_leather_female 1 random_armor_gargish_cloth_female 1 random_armor_gargish_shields 1 }
 
 
 [TEMPLATE random_armor_gargish_cloth]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Cloth
-ITEM={ i_gargish_cloth_arms_female 1 i_gargish_cloth_arms 1 i_gargish_cloth_chest_female 1 i_gargish_cloth_chest 1 i_gargish_cloth_kilt_female 1 i_gargish_cloth_kilt 1 i_gargish_cloth_leggings_female 1 i_gargish_cloth_leggings 1 i_gargish_robe 1 i_gargish_robe_fancy 1 i_gargish_cloth_wings 1 i_gargish_sash_female 1 i_gargish_sash 1 }
+// ITEM={ i_gargish_cloth_arms_female 1 i_gargish_cloth_arms 1 i_gargish_cloth_chest_female 1 i_gargish_cloth_chest 1 i_gargish_cloth_kilt_female 1 i_gargish_cloth_kilt 1 i_gargish_cloth_leggings_female 1 i_gargish_cloth_leggings 1 i_gargish_robe 1 i_gargish_robe_fancy 1 i_gargish_cloth_wings 1 i_gargish_sash_female 1 i_gargish_sash 1 }
 
 [TEMPLATE random_armor_gargish_cloth_male]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Cloth (male)
-ITEM={ i_gargish_cloth_arms 1 i_gargish_cloth_chest 1 i_gargish_cloth_kilt 1 i_gargish_cloth_leggings 1 i_gargish_robe 1 i_gargish_robe_fancy 1 i_gargish_cloth_wings 1 i_gargish_sash 1 }
+// ITEM={ i_gargish_cloth_arms 1 i_gargish_cloth_chest 1 i_gargish_cloth_kilt 1 i_gargish_cloth_leggings 1 i_gargish_robe 1 i_gargish_robe_fancy 1 i_gargish_cloth_wings 1 i_gargish_sash 1 }
 
 [TEMPLATE random_armor_gargish_cloth_female]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Cloth (female)
-ITEM={ i_gargish_cloth_arms_female 1 i_gargish_cloth_chest_female 1 i_gargish_cloth_kilt_female 1 i_gargish_cloth_leggings_female 1 i_gargish_robe 1 i_gargish_robe_fancy 1 i_gargish_cloth_wings 1 i_gargish_sash_female 1 }
+// ITEM={ i_gargish_cloth_arms_female 1 i_gargish_cloth_chest_female 1 i_gargish_cloth_kilt_female 1 i_gargish_cloth_leggings_female 1 i_gargish_robe 1 i_gargish_robe_fancy 1 i_gargish_cloth_wings 1 i_gargish_sash_female 1 }
 
 
 [TEMPLATE random_armor_gargish_leather]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Leather
-ITEM={ i_gargish_leather_arms_f 1 i_gargish_leather_arms 1 i_gargish_leather_chest_f 1 i_gargish_leather_chest 1 i_gargish_leather_leggings_f 1 i_gargish_leather_leggings 1 i_gargish_leather_kilt_f 1 i_gargish_leather_kilt 1 i_gargish_leather_talons 1 i_gargish_belt 1 i_gargish_leather_wing_armor 1 } 
+// ITEM={ i_gargish_leather_arms_f 1 i_gargish_leather_arms 1 i_gargish_leather_chest_f 1 i_gargish_leather_chest 1 i_gargish_leather_leggings_f 1 i_gargish_leather_leggings 1 i_gargish_leather_kilt_f 1 i_gargish_leather_kilt 1 i_gargish_leather_talons 1 i_gargish_belt 1 i_gargish_leather_wing_armor 1 } 
 
 [TEMPLATE random_armor_gargish_leather_male]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Leather (male)
-ITEM={ i_gargish_leather_arms 1 i_gargish_leather_chest 1 i_gargish_leather_leggings 1 i_gargish_leather_kilt 1 i_gargish_leather_talons 1 i_gargish_leather_belt 1 i_gargish_leather_wing_armor 1 } 
+// ITEM={ i_gargish_leather_arms 1 i_gargish_leather_chest 1 i_gargish_leather_leggings 1 i_gargish_leather_kilt 1 i_gargish_leather_talons 1 i_gargish_leather_belt 1 i_gargish_leather_wing_armor 1 } 
 
 [TEMPLATE random_armor_gargish_leather_female]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Leather (female)
-ITEM={ i_gargish_leather_arms_f 1 i_gargish_leather_chest_f 1 i_gargish_leather_leggings_f 1 i_gargish_leather_kilt_f 1 i_gargish_leather_talons 1 i_gargish_leather_belt 1 i_gargish_leather_wing_armor 1 } 
+// ITEM={ i_gargish_leather_arms_f 1 i_gargish_leather_chest_f 1 i_gargish_leather_leggings_f 1 i_gargish_leather_kilt_f 1 i_gargish_leather_talons 1 i_gargish_leather_belt 1 i_gargish_leather_wing_armor 1 } 
 
 
 [TEMPLATE random_armor_gargish_plate]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Plate
-ITEM={ i_gargish_plate_arms_female 1 i_gargish_plate_arms 1 i_gargish_plate_chest_female 1 i_gargish_plate_chest 1 i_gargish_plate_kilt_female 1 i_gargish_plate_kilt 1 i_gargish_plate_leggings_female 1 i_gargish_plate_leggings 1 i_gargish_plate_talons 1 }
+// ITEM={ i_gargish_plate_arms_female 1 i_gargish_plate_arms 1 i_gargish_plate_chest_female 1 i_gargish_plate_chest 1 i_gargish_plate_kilt_female 1 i_gargish_plate_kilt 1 i_gargish_plate_leggings_female 1 i_gargish_plate_leggings 1 i_gargish_plate_talons 1 }
 
 [TEMPLATE random_armor_gargish_plate_male]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Plate (male)
-ITEM={ i_gargish_plate_arms 1 i_gargish_plate_chest 1 i_gargish_plate_kilt 1 i_gargish_plate_leggings 1 i_gargish_plate_talons 1 }
+// ITEM={ i_gargish_plate_arms 1 i_gargish_plate_chest 1 i_gargish_plate_kilt 1 i_gargish_plate_leggings 1 i_gargish_plate_talons 1 }
 
 [TEMPLATE random_armor_gargish_plate_female]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Plate (female)
-ITEM={ i_gargish_plate_arms_female 1 i_gargish_plate_chest_female 1 i_gargish_plate_kilt_female 1 i_gargish_plate_leggings_female 1 i_gargish_plate_talons 1 }
+// ITEM={ i_gargish_plate_arms_female 1 i_gargish_plate_chest_female 1 i_gargish_plate_kilt_female 1 i_gargish_plate_leggings_female 1 i_gargish_plate_talons 1 }
 
 
 [TEMPLATE random_armor_gargish_stone]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Stone
-ITEM={ i_gargish_stone_arms_female 1 i_gargish_stone_arms 1 i_gargish_stone_chest_female 1 i_gargish_stone_chest 1 i_gargish_stone_kilt_female 1 i_gargish_stone_kilt 1 i_gargish_stone_leggings_female 1 i_gargish_stone_leggings 1 }
+// ITEM={ i_gargish_stone_arms_female 1 i_gargish_stone_arms 1 i_gargish_stone_chest_female 1 i_gargish_stone_chest 1 i_gargish_stone_kilt_female 1 i_gargish_stone_kilt 1 i_gargish_stone_leggings_female 1 i_gargish_stone_leggings 1 }
 
 [TEMPLATE random_armor_gargish_stone_male]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Stone (male)
-ITEM={ i_gargish_stone_arms 1 i_gargish_stone_chest 1 i_gargish_stone_kilt 1 i_gargish_stone_leggings 1 }
+// ITEM={ i_gargish_stone_arms 1 i_gargish_stone_chest 1 i_gargish_stone_kilt 1 i_gargish_stone_leggings 1 }
 
 [TEMPLATE random_armor_gargish_stone_female]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Stone (female)
-ITEM={ i_gargish_stone_arms_female 1 i_gargish_stone_chest_female 1 i_gargish_stone_kilt_female 1 i_gargish_stone_leggings_female 1 }
+// ITEM={ i_gargish_stone_arms_female 1 i_gargish_stone_chest_female 1 i_gargish_stone_kilt_female 1 i_gargish_stone_leggings_female 1 }
 
 
 [TEMPLATE random_armor_gargish_shields]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Shields
-ITEM={ i_shield_gargish_wooden 1 i_shield_gargish_kite 1 i_shield_gargish_plate_small 1 i_shield_gargish_plate_medium 1 i_shield_gargish_plate_large 1 i_shield_gargish_stone_large 1 i_shield_gargish_chaos 1 i_shield_gargish_order 1 }
+// ITEM={ i_shield_gargish_wooden 1 i_shield_gargish_kite 1 i_shield_gargish_plate_small 1 i_shield_gargish_plate_medium 1 i_shield_gargish_plate_large 1 i_shield_gargish_stone_large 1 i_shield_gargish_chaos 1 i_shield_gargish_order 1 }
 
 
 [TEMPLATE random_armor_gargish_arms_male]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Arms (male)
-ITEM={ i_gargish_cloth_arms 1 i_gargish_leather_arms 1 i_gargish_plate_arms 1 i_gargish_stone_arms 1 }
+// ITEM={ i_gargish_cloth_arms 1 i_gargish_leather_arms 1 i_gargish_plate_arms 1 i_gargish_stone_arms 1 }
 
 [TEMPLATE random_armor_gargish_arms_female]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Arms (female)
-ITEM={ i_gargish_cloth_arms_female 1 i_gargish_leather_arms_female 1 i_gargish_plate_arms_female 1 i_gargish_stone_arms_female 1 }
+// ITEM={ i_gargish_cloth_arms_female 1 i_gargish_leather_arms_female 1 i_gargish_plate_arms_female 1 i_gargish_stone_arms_female 1 }
 
 [TEMPLATE random_armor_gargish_chest_male]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Chest (male)
-ITEM={ i_gargish_cloth_chest 1 i_gargish_leather_chest 1 i_gargish_plate_chest 1 i_gargish_stone_chest 1 }
+// ITEM={ i_gargish_cloth_chest 1 i_gargish_leather_chest 1 i_gargish_plate_chest 1 i_gargish_stone_chest 1 }
 
 [TEMPLATE random_armor_gargish_chest_female]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Chest (female)
-ITEM={ i_gargish_cloth_chest_female 1 i_gargish_leather_chest_female 1 i_gargish_plate_chest_female 1 i_gargish_stone_chest_female 1 }
+// ITEM={ i_gargish_cloth_chest_female 1 i_gargish_leather_chest_female 1 i_gargish_plate_chest_female 1 i_gargish_stone_chest_female 1 }
 
 [TEMPLATE random_armor_gargish_leggings_male]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Leggings (male)
-ITEM={ i_gargish_cloth_leggings 1 i_gargish_leather_leggings 1 i_gargish_plate_leggings 1 i_gargish_stone_leggings 1 }
+// ITEM={ i_gargish_cloth_leggings 1 i_gargish_leather_leggings 1 i_gargish_plate_leggings 1 i_gargish_stone_leggings 1 }
 
 [TEMPLATE random_armor_gargish_leggings_female]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Leggings (female)
-ITEM={ i_gargish_cloth_leggings_female 1 i_gargish_leather_leggings_female 1 i_gargish_plate_leggings_female 1 i_gargish_stone_leggings_female 1 }
+// ITEM={ i_gargish_cloth_leggings_female 1 i_gargish_leather_leggings_female 1 i_gargish_plate_leggings_female 1 i_gargish_stone_leggings_female 1 }
 
 [TEMPLATE random_armor_gargish_kilt_male]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Kilt (male)
-ITEM={ i_gargish_cloth_kilt 1 i_gargish_leather_kilt 1 i_gargish_plate_kilt 1 i_gargish_stone_kilt 1 }
+// ITEM={ i_gargish_cloth_kilt 1 i_gargish_leather_kilt 1 i_gargish_plate_kilt 1 i_gargish_stone_kilt 1 }
 
 [TEMPLATE random_armor_gargish_kilt_female]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Kilt (female)
-ITEM={ i_gargish_cloth_kilt_female 1 i_gargish_leather_kilt_female 1 i_gargish_plate_kilt_female 1 i_gargish_stone_kilt_female 1 }
+// ITEM={ i_gargish_cloth_kilt_female 1 i_gargish_leather_kilt_female 1 i_gargish_plate_kilt_female 1 i_gargish_stone_kilt_female 1 }
 
 [TEMPLATE random_armor_gargish_wings]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Wings
-ITEM={ i_gargish_cloth_wings 1 i_gargish_leather_wing_armor 1 }
+// ITEM={ i_gargish_cloth_wings 1 i_gargish_leather_wing_armor 1 }
 
 [TEMPLATE random_armor_gargish_talons]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Talons
-ITEM={ i_gargish_leather_talons 1 i_gargish_plate_talons 1 }
+// ITEM={ i_gargish_leather_talons 1 i_gargish_plate_talons 1 }
 
 [TEMPLATE random_armor_gargish_other]
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Gargish Other Gear
-ITEM={ i_gargish_robe 1 i_gargish_robe_fancy 1 i_gargish_leather_belt 1 i_gargish_apron 1 i_gargish_sash_female 1 i_gargish_sash 1 }
+// ITEM={ i_gargish_robe 1 i_gargish_robe_fancy 1 i_gargish_leather_belt 1 i_gargish_apron 1 i_gargish_sash_female 1 i_gargish_sash 1 }
 
 ///////////////////////////
 // Random Japanese Armor //
