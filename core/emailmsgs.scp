@@ -1,0 +1,104 @@
+//****************************************************************************
+// 56TX: account e-mails / hesap mailleri
+//****************************************************************************
+[COMMENT emailmsgs]
+EN: [EMAILMSG name] is the text of an e-mail sent to an account (MailHost in sphere.ini). The first lines are the
+headers (Subject: and Content-Type: text/html), an empty line ends them; the rest is the body. Expressions run on the
+account: NAME is the account name, SERV.NAME the server. In HTML mails write expressions as %...% instead.
+A section with the client's language at the end (name_tr) is used first for the client's mails below.
+
+The client account mails (ClientAccount in sphere.ini, docs/ClientApi.md). The server sends them itself; the code is
+only in the mail and never in a log. Do not add a link to them: the code is entered in the client.
+  tx_email_verify    the e-mail verification code. LOCAL.Code, LOCAL.Minutes (how long the code is valid)
+  tx_password_reset  the password reset code. LOCAL.Code, LOCAL.Minutes, LOCAL.Accounts (the accounts of the
+                     address, comma separated). Sent on the first account of the address.
+  tx_register_pin    the pin of a new account when PinRandom=1. LOCAL.Pin
+
+TR: [EMAILMSG ad] bir hesaba giden mailin metnidir (sphere.ini'de MailHost). İlk satırlar başlıklardır (Subject: ve
+Content-Type: text/html), boş satır başlıkları bitirir; gerisi metin. İfadeler hesabın üzerinde çalışır: NAME hesap
+adı, SERV.NAME sunucunun adı. HTML mailde ifadeler %...% ile yazılır.
+Aşağıdaki client maillerinde önce sonunda client'ın dili olan bölüm (ad_tr) kullanılır.
+
+Client hesap mailleri (sphere.ini'de ClientAccount, docs/ClientApi.md). Sunucu kendisi gönderir; kod sadece mailde
+olur, log'a yazılmaz. Maile link koymayın: kod client'a girilir.
+  tx_email_verify    mail onay kodu. LOCAL.Code, LOCAL.Minutes (kodun geçerli olduğu dakika)
+  tx_password_reset  şifre sıfırlama kodu. LOCAL.Code, LOCAL.Minutes, LOCAL.Accounts (adresin hesapları, virgülle).
+                     Adresin ilk hesabının üzerinde gönderilir.
+  tx_register_pin    PinRandom=1 iken yeni hesabın pin'i. LOCAL.Pin
+
+
+[EMAILMSG tx_email_verify]
+Subject: <SERV.NAME>: e-mail verification code
+
+Hello <NAME>,
+
+Your e-mail verification code is: <LOCAL.Code>
+
+Enter this code in the game client. It is valid for <LOCAL.Minutes> minutes.
+
+If you did not ask for this code, you can ignore this e-mail.
+
+
+[EMAILMSG tx_email_verify_tr]
+Subject: <SERV.NAME>: e-posta onay kodu
+
+Merhaba <NAME>,
+
+E-posta onay kodunuz: <LOCAL.Code>
+
+Bu kodu oyun programına girin. Kod <LOCAL.Minutes> dakika geçerlidir.
+
+Bu kodu siz istemediyseniz bu e-postayı yok sayabilirsiniz.
+
+
+[EMAILMSG tx_password_reset]
+Subject: <SERV.NAME>: password reset code
+
+Hello,
+
+Someone asked to reset the password of an account at <SERV.NAME>.
+Accounts of this address: <LOCAL.Accounts>
+
+Your code is: <LOCAL.Code>
+
+Enter this code in the game client. It is valid for <LOCAL.Minutes> minutes.
+
+If you did not ask for this, you can ignore this e-mail: your password does not change.
+
+
+[EMAILMSG tx_password_reset_tr]
+Subject: <SERV.NAME>: şifre sıfırlama kodu
+
+Merhaba,
+
+<SERV.NAME> sunucusundaki bir hesabın şifresini sıfırlamak istendi.
+Bu adresin hesapları: <LOCAL.Accounts>
+
+Kodunuz: <LOCAL.Code>
+
+Bu kodu oyun programına girin. Kod <LOCAL.Minutes> dakika geçerlidir.
+
+Bunu siz istemediyseniz bu e-postayı yok sayabilirsiniz: şifreniz değişmez.
+
+
+[EMAILMSG tx_register_pin]
+Subject: <SERV.NAME>: the pin of your account
+
+Hello <NAME>,
+
+Your account was created. The pin of your account is: <LOCAL.Pin>
+
+The game asks for it when you log in. Keep it safe and do not share it with anyone.
+
+
+[EMAILMSG tx_register_pin_tr]
+Subject: <SERV.NAME>: hesabınızın pin'i
+
+Merhaba <NAME>,
+
+Hesabınız açıldı. Hesabınızın pin'i: <LOCAL.Pin>
+
+Oyun girişte bunu sorar. Güvenli bir yerde saklayın, kimseyle paylaşmayın.
+
+
+[EOF]

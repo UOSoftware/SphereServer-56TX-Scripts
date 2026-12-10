@@ -41,6 +41,7 @@ Motorun belirli olaylarda çağırdığı, pakette `[FUNCTION f_on...]` olarak t
 - f_onclient_program
 - f_onclient_webidentity
 - f_onclient_badpacket
+- f_onclient_account_create
 - f_onserver_start
 - f_onserver_exit
 - f_onserver_exit_later
@@ -869,6 +870,31 @@ TR: 56TX. Oyun bağlantısında bilinmeyen ya da uzunluğu geçersiz paket gelin
       LOCAL.Reason  --> Length, Unknown
       LOCAL.IP      --> IP adresi
       LOCAL.Account --> hesap adı (yoksa boş)
+```
+
+## f_onclient_account_create
+
+```
+EN: 56TX. Called when a player creates an account from the client's register window (ClientAccount=01 in sphere.ini,
+    docs/ClientApi.md), after all the rules passed and before the account is created. The account does not exist yet.
+    Variables:
+      ARGS           --> name of the new account
+      LOCAL.IP       --> address the request came from
+      LOCAL.Email    --> e-mail address (empty: none)
+      LOCAL.Language --> language of the client (tr, en...; empty: unknown)
+    Return:
+      0 --> allow (default)
+      1 --> deny: the client shows "registration refused", no account is created
+TR: 56TX. Oyuncu client'ın kayıt penceresinden hesap açınca (sphere.ini'de ClientAccount=01, docs/ClientApi.md), bütün
+    kurallar geçtikten sonra ve hesap açılmadan önce çağrılır. Hesap henüz yok.
+    Değişkenler:
+      ARGS           --> yeni hesabın adı
+      LOCAL.IP       --> isteğin geldiği adres
+      LOCAL.Email    --> mail adresi (boş: yok)
+      LOCAL.Language --> client'ın dili (tr, en...; boş: bilinmiyor)
+    Dönüş:
+      0 --> kabul (varsayılan)
+      1 --> ret: client "kayıt reddedildi" gösterir, hesap açılmaz
 ****************************************************************************
 Server / Sunucu
 ****************************************************************************
