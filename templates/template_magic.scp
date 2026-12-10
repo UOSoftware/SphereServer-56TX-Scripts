@@ -551,14 +551,14 @@ SUBSECTION=Mounts
 DESCRIPTION=Bag of Ethereal Mounts
 CONTAINER=i_bag
 NAME=Bag of Ethereal Mounts
-ITEM=i_horse_ethereal
-ITEM=i_llama_ethereal
-ITEM=i_ostard_ethereal
-ITEM=i_kirin_ethereal
-ITEM=i_unicorn_ethereal
-ITEM=i_ridgeback_ethereal
-ITEM=i_swamp_dragon_ethereal
-ITEM=i_giant_beetle_ethereal
+// ITEM=i_horse_ethereal
+// ITEM=i_llama_ethereal
+// ITEM=i_ostard_ethereal
+// ITEM=i_kirin_ethereal
+// ITEM=i_unicorn_ethereal
+// ITEM=i_ridgeback_ethereal
+// ITEM=i_swamp_dragon_ethereal
+// ITEM=i_giant_beetle_ethereal
 
 
 

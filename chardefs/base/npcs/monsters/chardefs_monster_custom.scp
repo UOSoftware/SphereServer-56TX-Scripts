@@ -401,7 +401,6 @@ ITEM=loot_ICE_DRAGON
 // White Wyrm
 [CHARDEF c_wyrm_white_Aos]
 DEFNAME=c_wyrm_white_Aos
-DEFNAME2=c_wyrm_white
 NAME=White Wyrm
 ID=C_DRAGON
 SOUND=snd_MONSTER_DRAGON1

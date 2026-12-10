@@ -96,13 +96,13 @@ ITEM={ 01224 1 01225 1 01226 1 01227 1 01228 1 012ca 1 01f18 1 02419 1 0241a 1 0
 CATEGORY=Random Item Templates
 SUBSECTION=Miscellaneous
 DESCRIPTION=Ingot (all)
-ITEM={ i_ingot_iron 512 i_ingot_copper 256 i_ingot_gold 256 i_ingot_rose 128 i_ingot_agapite 64 i_ingot_silver 32 i_ingot_shadow 16 i_ingot_verite 8 i_ingot_bloodrock 4 i_ingot_blackrock 2 i_ingot_valorite 1 }
+ITEM={ i_ingot_iron 512 i_ingot_copper 256 i_ingot_gold 256 i_ingot_agapite 64 i_ingot_silver 32 i_ingot_shadow 16 i_ingot_verite 8 i_ingot_bloodrock 4 i_ingot_blackrock 2 i_ingot_valorite 1 }
 
 [TEMPLATE random_ingot_common]
 CATEGORY=Random Item Templates
 SUBSECTION=Miscellaneous
 DESCRIPTION=Ingot (common)
-ITEM={ i_ingot_iron 128 i_ingot_copper 64 i_ingot_gold 32 i_ingot_rose 16 i_ingot_agapite 8 i_ingot_silver 4 i_ingot_shadow 2 }
+ITEM={ i_ingot_iron 128 i_ingot_copper 64 i_ingot_gold 32 i_ingot_agapite 8 i_ingot_silver 4 i_ingot_shadow 2 }
 
 [TEMPLATE random_ingot_rare]
 CATEGORY=Random Item Templates

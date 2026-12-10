@@ -551,6 +551,7 @@ COLOR=color_magic_weap
 
 [ITEMDEF I_STAFF_BLACK_FORCE]
 DEFNAME=I_STAFF_BLACK_FORCE
+DEFNAME2=i_tc_bs9
 ID=I_STAFF_BLACK
 NAME=Black Staff of Force
 //RANGE=0,2 // 55r-2000 de 2 kareden vuran silah yok

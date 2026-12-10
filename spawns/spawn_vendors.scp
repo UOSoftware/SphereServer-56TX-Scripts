@@ -12,8 +12,8 @@ DEFNAME=SPAWN_Waitstaff
 CATEGORY=Spawn Groups
 SUBSECTION=Shopkeepers
 DESCRIPTION=Waitstaff
-ID=C_WAITER
-ID=C_WAITRESS
+// ID=C_WAITER
+// ID=C_WAITRESS
 
 [SPAWN spawn_Alchemists]
 CATEGORY=Spawn Groups
@@ -317,8 +317,8 @@ ID=c_tavernkeeper
 CATEGORY=Spawn Groups
 SUBSECTION=Shopkeepers
 DESCRIPTION=Waitstaff
-ID=c_waiter
-ID=c_waitress
+// ID=c_waiter
+// ID=c_waitress
 
 [SPAWN spawn_Tinkers]
 CATEGORY=Spawn Groups

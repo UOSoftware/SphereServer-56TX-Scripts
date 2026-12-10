@@ -45,7 +45,7 @@ SUBSECTION=Random Loot Templates
 DESCRIPTION=Random Meager Monster Goodie
 CONTAINER=random_crate
 ITEM={ meager_monster_goodie_1 1 meager_monster_goodie_2 1 meager_monster_goodie_3 meager_monster_goodie_4 1 }
-ITEM={ poor_monster_goodie_1 1 poor_monster_goodie_2 1 poor_monster_goodie_3 1 poor_monster_goodie_4 1 0 4}
+ITEM={ poor_monster_goodie_1 1 poor_monster_goodie_2 1 poor_monster_goodie_3 1 poor_monster_goodie_4 1 }
 
 [TEMPLATE meager_monster_goodie_1]
 CATEGORY=Item Templates
@@ -2821,9 +2821,9 @@ DESCRIPTION=Golem (AOS)
 CONTAINER=i_backpack
 ITEM=i_ingot_iron,{ 11 25 }
 ITEM=i_axel_and_gears,R2
-ITEM=i_clockwork_assembly,R3
-ITEM=i_golem_tinker_power_crystal,R4
-ITEM=i_golem_repair,R80
+// ITEM=i_clockwork_assembly,R3
+// ITEM=i_golem_tinker_power_crystal,R4
+// ITEM=i_golem_repair,R80
 
 [TEMPLATE loot_sprite]
 DEFNAME=loot_sprite

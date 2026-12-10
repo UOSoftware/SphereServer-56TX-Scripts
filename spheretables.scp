@@ -77,7 +77,6 @@ core/skillmenus.scp
 core/newbies.scp // sonra newbies yukle.
 core/starts.scp
 core/bonuses.scp // [BONUS]: ITEMDEF ve CHARDEF'lerin BONUSES='inden önce
-core/objsdbexclude.scp // [OBJSDBEXCLUDE]: nesne veritabanına (ObjsDatabase) yazılmayanlar
 core/wordfilter.scp // [WORDFILTER]: kelime filtresinin listeleri (WordFilter)
 
 // Server functions (f_on*)

@@ -553,6 +553,7 @@ COLOR=color_magic_weap
 
 [ITEMDEF I_STAFF_BLACK_VANQ]
 DEFNAME=I_STAFF_BLACK_VANQ
+DEFNAME2=i_tc_bs15
 ID=I_STAFF_BLACK
 NAME=Black Staff of Vanquishing
 //RANGE=0,2 // 55r-2000 de 2 kareden vuran silah yok
