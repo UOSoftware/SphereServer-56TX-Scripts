@@ -42,6 +42,7 @@ Motorun belirli olaylarda çağırdığı, pakette `[FUNCTION f_on...]` olarak t
 - f_onclient_webidentity
 - f_onclient_badpacket
 - f_onclient_account_create
+- f_onclient_report
 - f_onserver_start
 - f_onserver_exit
 - f_onserver_exit_later
@@ -895,6 +896,42 @@ TR: 56TX. Oyuncu client'ın kayıt penceresinden hesap açınca (sphere.ini'de C
     Dönüş:
       0 --> kabul (varsayılan)
       1 --> ret: client "kayıt reddedildi" gösterir, hesap açılmaz
+```
+
+## f_onclient_report
+
+```
+EN: 56TX. Called when the TX client sends its report on the character list (ClientReport=1 or 2 in sphere.ini,
+    docs/ClientApi.md section 19): the plugins it loaded, the state of its anticheat and its build. The report is
+    also written to the log and the audit record (client.report). Text has control characters, commas and quotes
+    replaced by '?'.
+    Variables:
+      SRC                --> client (on the character list, no character yet)
+      ARGS               --> build of the client
+      ARGN1              --> number of plugins
+      ARGN2              --> anticheat flags
+      LOCAL.Account      --> account name
+      LOCAL.IP           --> IP address
+      LOCAL.Plugins      --> plugin file names, comma separated
+      LOCAL.PluginHashes --> SHA-256 of each plugin (hex), in the same order
+    Return:
+      0 --> allow (default)
+      1 --> refuse: the connection is closed with a login error, no character can be selected
+TR: 56TX. TX client'ı karakter listesinde raporunu gönderince çağrılır (sphere.ini'de ClientReport=1 ya da 2,
+    docs/ClientApi.md Bölüm 19): yüklediği plugin'ler, anticheat'in durumu ve derlemesi. Rapor log'a ve olay kaydına
+    (client.report) da yazılır. Metinlerde kontrol karakteri, virgül ve tırnak yerine '?'.
+    Değişkenler:
+      SRC                --> client (karakter listesinde, henüz karakter yok)
+      ARGS               --> client'ın derlemesi
+      ARGN1              --> plugin sayısı
+      ARGN2              --> anticheat'in bayrakları
+      LOCAL.Account      --> hesap adı
+      LOCAL.IP           --> IP adresi
+      LOCAL.Plugins      --> plugin'lerin dosya adları, virgülle
+      LOCAL.PluginHashes --> her plugin'in SHA-256'sı (hex), aynı sırada
+    Dönüş:
+      0 --> kabul (varsayılan)
+      1 --> ret: bağlantı giriş hatasıyla kapanır, karakter seçilemez
 ****************************************************************************
 Server / Sunucu
 ****************************************************************************
