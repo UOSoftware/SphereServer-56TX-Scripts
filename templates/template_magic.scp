@@ -209,7 +209,7 @@ NAME=Random magic wand (special)
 CATEGORY=Item Templates
 SUBSECTION=Wand Templates
 DESCRIPTION=Special
-ITEM={ i_wand_identify 1 i_wand_fireworks 1 i_wand_summon_undead 1 i_wand_bone_armor 1 i_wand_light 1 i_wand_fire_bolt 1 i_wand_hallucination 1 }
+// ITEM={ i_wand_identify 1 i_wand_fireworks 1 i_wand_summon_undead 1 i_wand_bone_armor 1 i_wand_light 1 i_wand_fire_bolt 1 i_wand_hallucination 1 }
 //i_wand_animate_dead removed cause its too powerful
 
 [TEMPLATE random_wand_magery]
