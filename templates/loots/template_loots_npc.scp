@@ -44,7 +44,7 @@ CATEGORY=Item Templates
 SUBSECTION=Random Loot Templates
 DESCRIPTION=Random Meager Monster Goodie
 CONTAINER=random_crate
-ITEM={ meager_monster_goodie_1 1 meager_monster_goodie_2 1 meager_monster_goodie_3 meager_monster_goodie_4 1 }
+ITEM={ meager_monster_goodie_1 1 meager_monster_goodie_2 1 meager_monster_goodie_3 1 meager_monster_goodie_4 1 }
 ITEM={ poor_monster_goodie_1 1 poor_monster_goodie_2 1 poor_monster_goodie_3 1 poor_monster_goodie_4 1 }
 
 [TEMPLATE meager_monster_goodie_1]

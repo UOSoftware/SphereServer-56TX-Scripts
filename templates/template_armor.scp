@@ -378,7 +378,7 @@ ITEM={ i_bone_chest 1 i_leather_tunic 1 i_studded_tunic 1 i_ringmail_tunic 1 i_c
 CATEGORY=Item Templates
 SUBSECTION=Armor Templates
 DESCRIPTION=Random Body Armor (female)
-ITEM={ i_bone_chest 1 i_leather_tunic 1 i_armor_female_leather 1 i_studded_tunic 1 i_armor_female_studded 1 i_ringmail_tunic 1 i_chainmail_tunic 1 i_platemail_chest i_armor_female_plate 1 }
+ITEM={ i_bone_chest 1 i_leather_tunic 1 i_armor_female_leather 1 i_studded_tunic 1 i_armor_female_studded 1 i_ringmail_tunic 1 i_chainmail_tunic 1 i_platemail_chest 1 i_armor_female_plate 1 }
 
 [TEMPLATE random_armor_gorget_european]
 CATEGORY=Item Templates
