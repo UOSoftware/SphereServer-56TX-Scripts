@@ -84,6 +84,11 @@ ENDIF
 	//RETURN 1 // PREVENTS THIS MULTI FROM BEING ADDED TO SRC'S HOUSE STORAGE
 //ENDIF
 
+// Evin taşınma sandığına (moving crate) motorun verdiği event (CItemMulti::SetMovingCrate, EVENTS +ei_moving_crate):
+//  ev tasarımında yerinden kalkan eşyalar ve secure container'lar bu sandığa alınır. Tanımlı olmazsa her sandıkta
+//  "Undefined symbol" hatası çıkar. Boş; sandığa tetikleyici gerekirse buraya yazılır.
+[EVENTS ei_moving_crate]
+
 
 
 [eof]
