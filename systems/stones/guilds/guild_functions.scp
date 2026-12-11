@@ -376,7 +376,9 @@ WHILE (<LOCAL.SEARCH_UID>)
 			ENDIF
 			LOCAL.SEARCH_FOUND += 1
 			
-		ELIF (STRREGEX(<LOCAL.TEXTSEARCH>*,<UID.<LOCAL.SEARCH_UID>.NAME>))
+		// Adın içinde geçen metin, harfe duyarsız. Metin desen değil: STRREGEX'e verilince parantez ya da yıldız
+		//  içeren metin hatayla bütün guild'leri buluyordu.
+		ELIF (<STRCONTAINS <STRTOLOWER <LOCAL.TEXTSEARCH>>,<STRTOLOWER <UID.<LOCAL.SEARCH_UID>.NAME>>>)
 			IF (!<LOCAL.RETURNDATA>)
 				LOCAL.RETURNDATA=<LOCAL.SEARCH_UID>
 			ELSE

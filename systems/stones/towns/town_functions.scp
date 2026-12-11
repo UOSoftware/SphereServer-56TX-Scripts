@@ -178,7 +178,9 @@ while (<local.search_uid>)
         local.returndata .= ,<local.search_uid>
       endif
       local.search_found += 1
-    elif (strregex(<local.textsearch>*,<uid.<local.search_uid>.name>))
+    // Adın içinde geçen metin, harfe duyarsız. Metin desen değil: strregex'e verilince parantez ya da yıldız içeren
+    //  metin hatayla bütün town'ları buluyordu.
+    elif (<strcontains <strtolower <local.textsearch>>,<strtolower <uid.<local.search_uid>.name>>>)
       If (!<local.returndata>)
         local.returndata=<local.search_uid>
       else
