@@ -16,7 +16,7 @@ Emulatörün tanıdığı her ayar: ad, gömülü değer (ayar ini'de yoksa kull
 | `SentryEnvironment` | production | Kendi Sentry projenizdeki olayların ortam adı (ör. production, test). |
 | `SentryLevel` | 3 | Kendi Sentry projenize giden log satırları, bu seviyeden yukarısı (0-4): 0 = hiçbiri, sadece motor hataları; 1 = ölümcül (fatal); 2 = kritik; 3 = hata; 4 = uyarı. |
 | `SentryScriptErrors` | 1 | Bir script'in okuduğu satırdaki hatalar (script hataları) da kendi Sentry projenize gider: 0 = hayır, 1 = evet. |
-| `Maintenance` | - | Bakım modu (0.56T): 0 = Kapalı, 1 = Sadece personel, 2 = Sadece personel ve test hesabı. Emulatör bu ayarı henüz okumuyor. TODO: 56t den geçirilecek. |
+| `Maintenance` | 0 | Bakım modu (0.56T): 0 = Kapalı, 1 = Sadece personel (PLEVEL 2 ve üstü) girer, 2 = Personel ve test hesapları (hesapta TESTER 1) girer. Giremeyen oyuncu giriş ekranında reddedilir: TX ve UOSoft client'ı "Sunucu bakımda" metnini hesabın dilinde gösterir, öteki client'lar genel bir bağlantı hatası. Sunucu açıkken SERV.MAINTENANCE=1 ile açılabilir; o anda oyunda olanlar oyunda kalır. Giriş ve oyun sunucusu adımlarının ikisinde de bakılır. |
 | `ServName` | SphereServer | Sphere sunucunuzun adı. Türkçe harf içerebilir; sunucu listesi ASCII paketle gider (AsciiPacketEncoding). [SERVERS]'daki ilk ad bunu ezer. |
 | `ServIP` | 127.0.0.1 | Sunucunuzun IP'si, bu neredeyse her zaman 127.0.0.1 olacaktır |
 | `ServPort` | 2593 | Sunucunuzun portu |
