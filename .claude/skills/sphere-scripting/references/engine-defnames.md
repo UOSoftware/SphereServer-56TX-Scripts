@@ -45,7 +45,7 @@ Pakette tanımlı olmasa da motorun tanımladığı adlar (`src/scripts/defs_eng
 - parryflags (6)
 - magicflags (16)
 - racialflags (11)
-- revealflags (10)
+- revealflags (13)
 - emoteflags (3)
 - npcaiflags (10)
 - statsflags (4)
@@ -921,6 +921,9 @@ revealf_snooping 0040
 revealf_stealing 0080
 revealf_stealing_success 0100
 revealf_stealing_fail 0200
+revealf_onhorse 0400
+revealf_snooping_success 0800
+revealf_snooping_fail 01000
 ```
 
 ## emoteflags

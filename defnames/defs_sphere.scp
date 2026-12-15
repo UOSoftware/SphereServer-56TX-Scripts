@@ -88,6 +88,9 @@ revealf_snooping                    0040 // Do not reveal hidden players while s
 revealf_stealing                    0080 // Do not reveal hidden players while stealing.
 revealf_stealing_success            0100 // Reveal hidden players when stealing successfully finished.
 revealf_stealing_fail               0200 // Reveal hidden players when stealing failed.
+revealf_onhorse                     0400 // Binekliyse açığa çıkar.
+revealf_snooping_success            0800 // Snooping başarıyla bitince gizlenmiş oyuncular açığa çıkar.
+revealf_snooping_fail               01000 // Snooping başarısız olunca gizlenmiş oyuncular açığa çıkar (yoksa Hiding zarı).
 
 [DEFNAME emoteflags]
 emotef_attacker                     01 // Only show %s is attacking %s! emote to attacked character.
