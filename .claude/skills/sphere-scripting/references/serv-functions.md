@@ -41,6 +41,7 @@ Motorun belirli olaylarda çağırdığı, pakette `[FUNCTION f_on...]` olarak t
 - f_onclient_program
 - f_onclient_webidentity
 - f_onclient_badpacket
+- f_onclient_packetmap
 - f_onclient_account_create
 - f_onclient_report
 - f_onserver_start
@@ -871,6 +872,38 @@ TR: 56TX. Oyun bağlantısında bilinmeyen ya da uzunluğu geçersiz paket gelin
       LOCAL.Reason  --> Length, Unknown
       LOCAL.IP      --> IP adresi
       LOCAL.Account --> hesap adı (yoksa boş)
+```
+
+## f_onclient_packetmap
+
+```
+EN: 56TX. Called when a packet-mapped connection (PacketMap 1 or 2 in sphere.ini, SessionCrypt protocol 3,
+    docs/ClientApi.md section 29) is closed because of a sender that does not know the map. The connection is always
+    closed: the rest of the stream can't be read. A packet with a wrong length from a client that knows the map calls
+    f_onclient_badpacket instead.
+    Variables:
+      SRC, ARGO     --> client
+      ARGN1         --> reason: 1 number not on the map (trap), 2 bad frame length, 3 data before the proof record (no
+                        map), 4 the launch token of the proof record can't be opened
+      ARGN2         --> decoded packet number (for 1 and 2; 0x0100 and up is a trap)
+      ARGN3         --> body length (for 1 and 2), length of the data without a map (for 3)
+      LOCAL.Reason  --> Trap, Length, NoMap, Token
+      LOCAL.IP      --> IP address
+      LOCAL.Account --> account name (empty before the login packet)
+    The return value is not used.
+TR: 56TX. Paket haritalı bağlantı (sphere.ini'de PacketMap 1 ya da 2, SessionCrypt sürüm 3, docs/ClientApi.md Bölüm
+    29) haritayı bilmeyen bir gönderici yüzünden kesilirken çağrılır. Bağlantı her durumda kesilir: akışın devamı
+    okunamaz. Haritayı bilen bir client'ın gönderdiği paketin uzunluğu tutmazsa bu değil f_onclient_badpacket çağrılır.
+    Değişkenler:
+      SRC, ARGO     --> client
+      ARGN1         --> neden: 1 haritada olmayan numara (tuzak), 2 çerçevenin uzunluğu bozuk, 3 kanıt kaydından önce
+                        veri (harita yok), 4 kanıt kaydının açılış jetonu açılmıyor
+      ARGN2         --> çözülen paket numarası (1 ve 2'de; 0x0100 ve üstü tuzak)
+      ARGN3         --> gövdenin uzunluğu (1 ve 2'de), haritasız verinin uzunluğu (3'te)
+      LOCAL.Reason  --> Trap, Length, NoMap, Token
+      LOCAL.IP      --> IP adresi
+      LOCAL.Account --> hesap adı (giriş paketinden önce boş)
+    Dönüş değeri kullanılmaz.
 ```
 
 ## f_onclient_account_create
