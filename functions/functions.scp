@@ -482,8 +482,8 @@ ENDIF
 //  (15-12-2026, docs/ClientApi.md Bölüm 28): her kullanımı log'a yazar (hesap, karakter, çağıran); TX olmayan client'a
 //  bir şey gitmez.
 // Elle yazılınca GM'in: motor CLOSECLIENT ve RESTARTCLIENT'i elle yazana GM yetkisi sorar, fonksiyonun içinden çağrılınca
-//  sormaz; bu satır olmasa .xUOSoft_ClientKill DefaultCommandLevel'in (counselor) olurdu. .x'li kullanım hedef seçilince
-//  bu adla denetlenir.
+//  sormaz; bu satır olmasa .xUOSoft_ClientKill DefaultCommandLevel'in (counselor) olurdu. .x'li kullanımda bu ad imleç
+//  açılmadan önce denetlenir: yetkisi olmayana imleç açılmaz.
 [PLEVEL 4]
 UOSoft_ClientKill
 
