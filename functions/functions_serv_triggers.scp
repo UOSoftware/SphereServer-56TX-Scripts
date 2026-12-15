@@ -939,9 +939,10 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 
 [FUNCTION f_onclient_report]
 // EN: 56TX. Called when the TX client sends its report on the character list (ClientReport=1 or 2 in sphere.ini,
-//     docs/ClientApi.md section 19): the plugins it loaded, the state of its anticheat and its build. The report is
-//     also written to the log and the audit record (client.report). Text has control characters, commas and quotes
-//     replaced by '?'.
+//     docs/ClientApi.md section 19): the plugins it loaded, the state of its anticheat, its build and how its game
+//     files compared with the server's signed file list at startup. The report is also written to the log (a warning
+//     when the files differ or were not checked with -noupdate) and the audit record (client.report). Text has control
+//     characters, commas and quotes replaced by '?'. The report is the client's own word: a modified client can lie.
 //     Variables:
 //       SRC                --> client (on the character list, no character yet)
 //       ARGS               --> build of the client
@@ -951,12 +952,19 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //       LOCAL.IP           --> IP address
 //       LOCAL.Plugins      --> plugin file names, comma separated
 //       LOCAL.PluginHashes --> SHA-256 of each plugin (hex), in the same order
+//       LOCAL.Files        --> game files: -1 not reported (older TX client), 0 not checked (no list), 1 same as the
+//                              server's list, 2 different (went on with files that differ from the list), 3 not
+//                              checked: the player turned the check off (-noupdate)
+//       LOCAL.FilesChanged --> number of files that differ from the list (2)
+//       LOCAL.FilesNames   --> their names, comma separated (at most 32)
 //     Return:
 //       0 --> allow (default)
 //       1 --> refuse: the connection is closed with a login error, no character can be selected
 // TR: 56TX. TX client'ı karakter listesinde raporunu gönderince çağrılır (sphere.ini'de ClientReport=1 ya da 2,
-//     docs/ClientApi.md Bölüm 19): yüklediği plugin'ler, anticheat'in durumu ve derlemesi. Rapor log'a ve olay kaydına
-//     (client.report) da yazılır. Metinlerde kontrol karakteri, virgül ve tırnak yerine '?'.
+//     docs/ClientApi.md Bölüm 19): yüklediği plugin'ler, anticheat'in durumu, derlemesi ve oyun dosyalarının açılışta
+//     sunucunun imzalı dosya listesiyle karşılaştırılması. Rapor log'a (dosyalar farklıysa ya da -noupdate'le
+//     denetlenmediyse uyarı) ve olay kaydına (client.report) da yazılır. Metinlerde kontrol karakteri, virgül ve tırnak
+//     yerine '?'. Rapor client'ın kendi beyanıdır: değiştirilmiş client yalan söyleyebilir.
 //     Değişkenler:
 //       SRC                --> client (karakter listesinde, henüz karakter yok)
 //       ARGS               --> client'ın derlemesi
@@ -966,6 +974,11 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //       LOCAL.IP           --> IP adresi
 //       LOCAL.Plugins      --> plugin'lerin dosya adları, virgülle
 //       LOCAL.PluginHashes --> her plugin'in SHA-256'sı (hex), aynı sırada
+//       LOCAL.Files        --> oyun dosyaları: -1 bildirilmedi (eski TX client'ı), 0 denetlenmedi (liste yok), 1 sunucunun
+//                              listesiyle aynı, 2 farklı (listeden farklı dosyalarla devam etti), 3 denetlenmedi: oyuncu
+//                              denetimi kapattı (-noupdate)
+//       LOCAL.FilesChanged --> listeden farklı dosya sayısı (2'de)
+//       LOCAL.FilesNames   --> adları, virgülle (en çok 32)
 //     Dönüş:
 //       0 --> kabul (varsayılan)
 //       1 --> ret: bağlantı giriş hatasıyla kapanır, karakter seçilemez
