@@ -459,6 +459,41 @@ EVENTS -e_notice
 //  öncelikle, char.logout_force olayı, DISCONNECT'in yetki denetimi ve log'u). Buradaki fonksiyonun SENDPACKET'leri
 //  kapanan bağlantıdan hiç çıkmıyordu (sadece PRI_HIGHEST paketler gider).
 
+
+
+
+// TX client'ının profil ayarını değiştirir (adı UOSoft paketlerindekiyle aynı, onu çağıran script'ler değişmeden çalışır).
+// Kullanım: .xFunc_UOSoft_SetCurrentProfile ChatFont,0 ; bütün oyunculara: SERV.ALLCLIENTS Func_UOSoft_SetCurrentProfile ChatFont,0
+// Eskiden SENDPACKET 0BF W65 W02717 <ASCPAD 30,<ad>> <ASCPAD 30,<değer>> idi. Artık motorun CLIENTOPTION komutu
+//  (15-12-2026, docs/ClientApi.md Bölüm 28): aynı baytları gönderir; adı (1-30 harf, rakam ya da _, harfle başlar) ve
+//  değeri (1-30 yazdırılabilir ASCII) denetler, geçersizse göndermez ve hata yazar; TX olmayan client'a bir şey gitmez.
+[FUNCTION Func_UOSoft_SetCurrentProfile]
+IF (<ARGV> < 2)
+	RETURN 1
+ENDIF
+IF (<ISPLAYER>) && (<ISONLINE>)
+	CLIENTOPTION <ARGV0>,<ARGV1>
+ENDIF
+
+
+// TX client'ını kapatır ya da yeniden açar: 0 ya da boş = kapatır, 1 = yeniden açar, başka değer bir şey yapmaz.
+// Kullanım: .xUOSoft_ClientKill 0 ya da 1
+// Eskiden SENDPACKET 0BF W09 W0270B W<args> W02 idi. Artık motorun CLOSECLIENT ve RESTARTCLIENT komutları
+//  (15-12-2026, docs/ClientApi.md Bölüm 28): her kullanımı log'a yazar (hesap, karakter, çağıran); TX olmayan client'a
+//  bir şey gitmez.
+[FUNCTION UOSoft_ClientKill]
+IF (<ISPLAYER>) && (<ISONLINE>)
+	IF (<ISEMPTY <ARGS>>)
+		CLOSECLIENT
+	ELIF (<ISNUM <ARGS>>)
+		IF (<EVAL <ARGS>> == 0)
+			CLOSECLIENT
+		ELIF (<EVAL <ARGS>> == 1)
+			RESTARTCLIENT
+		ENDIF
+	ENDIF
+ENDIF
+
 [FUNCTION FUNC_HEALTHBAR_CLOSE_PACKET]
 REF1=<ARGS> // CHAR
 IF (<ISPLAYER> && <ISONLINE>)
