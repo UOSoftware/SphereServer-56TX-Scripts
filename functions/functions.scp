@@ -481,6 +481,12 @@ ENDIF
 // Eskiden SENDPACKET 0BF W09 W0270B W<args> W02 idi. Artık motorun CLOSECLIENT ve RESTARTCLIENT komutları
 //  (15-12-2026, docs/ClientApi.md Bölüm 28): her kullanımı log'a yazar (hesap, karakter, çağıran); TX olmayan client'a
 //  bir şey gitmez.
+// Elle yazılınca GM'in: motor CLOSECLIENT ve RESTARTCLIENT'i elle yazana GM yetkisi sorar, fonksiyonun içinden çağrılınca
+//  sormaz; bu satır olmasa .xUOSoft_ClientKill DefaultCommandLevel'in (counselor) olurdu. .x'li kullanım hedef seçilince
+//  bu adla denetlenir.
+[PLEVEL 4]
+UOSoft_ClientKill
+
 [FUNCTION UOSoft_ClientKill]
 IF (<ISPLAYER>) && (<ISONLINE>)
 	IF (<ISEMPTY <ARGS>>)
