@@ -47,6 +47,7 @@ Motorun belirli olaylarda çağırdığı, pakette `[FUNCTION f_on...]` olarak t
 - f_onclient_charlistgate
 - f_onclient_build
 - f_onclient_integrity
+- f_onclient_heartbeat
 - f_onclient_account_create
 - f_onclient_report
 - f_onserver_start
@@ -884,7 +885,7 @@ TR: 56TX. Oyun bağlantısında bilinmeyen ya da uzunluğu geçersiz paket gelin
       LOCAL.IP      --> IP adresi
       LOCAL.Account --> hesap adı (yoksa boş)
 ****************************************************************************
-56TX: tamper events / kurcalama olayları (docs/ClientApi.md 33)
+56TX: tamper events / kurcalama olayları (docs/ClientApi.md 33, 34)
 ****************************************************************************
 EN: Every protection layer calls its own function when it refuses an attempt or sees tampering:
       f_onclient_packetmap     packet map (PacketMap)
@@ -893,9 +894,10 @@ EN: Every protection layer calls its own function when it refuses an attempt or 
       f_onclient_charlistgate  character list checks: client report, pin and two-factor limits
       f_onclient_build         build proof (API: launch notice, account and profile requests)
       f_onclient_integrity     the TX client's findings about its own process: debugger, injection, patched code
+      f_onclient_heartbeat     the heartbeat of the TX client's integrity scan: a silenced or stalled scan
     The server blocks nobody by itself. It writes its log line as before, counts the attempt for the IP address
     (for TamperMemory minutes, sphere.ini; default one day) and calls the function: the script decides.
-    Variables common to the six functions:
+    Variables common to the seven functions:
       LOCAL.Reason    --> what happened (the names are listed at each function)
       LOCAL.IP        --> IP address
       LOCAL.Account   --> account name (empty while it is not known)
@@ -912,7 +914,8 @@ EN: Every protection layer calls its own function when it refuses an attempt or 
                                   Mobile and shared (CGNAT) addresses serve many players at once: keep it short.
       LOCAL.BlockAccount=1    --> block the account, like ACCOUNT <name> BLOCK 1 (f_onaccount_block is called)
       LOCAL.Disconnect=1      --> close the connection. Most events close it anyway; it matters where the connection
-                                  goes on: integrity findings, LoginChain=1, a client without a report. No effect in
+                                  goes on: integrity findings, heartbeat events, LoginChain=1, a client without a
+                                  report. No effect in
                                   f_onclient_build (an API request has no game connection).
     Honest players produce the reasons that are not definite, and one reason again and again; someone probing the
     protocol produces definite ones and many different ones in a short time. Watch the log for a few days before
@@ -931,9 +934,10 @@ TR: Her koruma katmanı bir denemeyi reddedince ya da kurcalama görünce kendi 
       f_onclient_charlistgate  karakter listesinin denetimleri: client'ın raporu, pin ve iki adımlı kod sınırları
       f_onclient_build         derleme kanıtı (API: açılış bildirimi, hesap ve profil istekleri)
       f_onclient_integrity     TX client'ının kendi süreci hakkındaki bulguları: debugger, enjeksiyon, yamalı kod
+      f_onclient_heartbeat     TX client'ının bütünlük taramasının kalp atışı: susturulan ya da duran tarama
     Sunucu kendiliğinden kimseyi engellemez. Log satırını eskisi gibi yazar, denemeyi IP adresi için sayar
     (sphere.ini'deki TamperMemory dakika boyunca; varsayılan bir gün) ve fonksiyonu çağırır: kararı script verir.
-    Altı fonksiyonun ortak değişkenleri:
+    Yedi fonksiyonun ortak değişkenleri:
       LOCAL.Reason    --> ne olduğu (adlar her fonksiyonda yazılı)
       LOCAL.IP        --> IP adresi
       LOCAL.Account   --> hesap adı (henüz bilinmiyorsa boş)
@@ -950,7 +954,8 @@ TR: Her koruma katmanı bir denemeyi reddedince ya da kurcalama görünce kendi 
                                  paylaşılan (CGNAT) adresleri aynı anda çok oyuncu kullanır: süre kısa tutulur.
       LOCAL.BlockAccount=1   --> hesabı engeller, ACCOUNT <ad> BLOCK 1 gibi (f_onaccount_block çağrılır)
       LOCAL.Disconnect=1     --> bağlantıyı keser. Olayların çoğu zaten keser; bağlantının sürdüğü yerde işe yarar:
-                                 bütünlük bulguları, LoginChain=1, raporsuz client. f_onclient_build'de etkisi yok
+                                 bütünlük bulguları, kalp atışı olayları, LoginChain=1, raporsuz client.
+                                 f_onclient_build'de etkisi yok
                                  (API isteğinin oyun bağlantısı yok).
     Dürüst oyuncu kesin olmayan nedenleri üretir ve hep aynı nedeni; protokolü kurcalayan kesin olanları ve kısa
     sürede birbirinden farklı çok nedeni. Bir kurala göre engellemeden önce log'u birkaç gün izleyin. Örnekler
@@ -1237,6 +1242,86 @@ TR: 56TX. TX client'ının kendi süreci hakkında bildirdiği her bulgu için �
       ELIF (<dARGN1> == 5)
           // kancalı ağ fonksiyonu: paket aracı da olabilir, proxy ya da ping aracı da. Sadece staff için not
           SERV.LOG integrity: account <LOCAL.Account>, hook <LOCAL.Detail>, IP <LOCAL.IP>
+      ENDIF
+    Dönüş değeri kullanılmaz.
+```
+
+## f_onclient_heartbeat
+
+```
+EN: 56TX. The heartbeat of the TX client's integrity scan (0xBF.0x273C, docs/ClientApi.md section 34; sphere.ini:
+    IntegrityHeartbeat, IntegrityHeartbeatTimeout). The client sends the counter of its scan even when it found
+    nothing: first on the character list, then once a minute, from the same thread as its other packets. This function
+    is called when the heartbeat stops, or its counter stops or goes back: somebody silenced the scan (removed its
+    timer, froze its thread, filtered its packets). Each event is also written to the log (a warning) and the audit
+    record (cheat.heartbeat). The server blocks nobody by itself. A frozen client or a stalled connection sends no
+    packet at all and is never reported. At most 32 events on a connection.
+    Variables:
+      SRC, ARGO          --> client (may still be on the character list, with no character)
+      ARGS               --> reason (as LOCAL.Reason):
+                             Silent: the heartbeat stopped but the client keeps sending packets. Not definite.
+                             Stalled: the heartbeat arrives but the scan counter does not move (the scan thread is
+                             stopped). Not definite.
+                             Regressed: the scan counter went back. Definite: the real client never does this.
+                             Missing: a client that sent its report never sent a heartbeat (IntegrityHeartbeat=2 only:
+                             an old client, or one with the heartbeat removed; once per connection). Not definite.
+      ARGN1              --> seconds (as LOCAL.Seconds): since the last heartbeat (Silent), since the report (Missing),
+                             since the counter last moved (Stalled); 0 for Regressed
+      ARGN2              --> the scan counter the client reported last (as LOCAL.Scans)
+      LOCAL.Previous     --> the counter before it went back (Regressed)
+      LOCAL.Age          --> seconds since the client's last scan, as of its last heartbeat
+      LOCAL.Interval     --> the heartbeat interval the client announced, seconds (0 for Missing)
+      LOCAL.ScanFailed, LOCAL.Development --> flags of the last heartbeat: the last scan failed, development build
+      LOCAL.Definite     --> 1 for Regressed, 0 for the others
+    and the common variables and decisions of the tamper events (above f_onclient_packetmap); LOCAL.Count is the
+    number of heartbeat events of this IP address. LOCAL.Disconnect=1 closes the connection.
+    The heartbeat shows that the scan runs, not that it finds everything: a client modified deeply enough can keep
+    the counter going. Watch the log before writing a rule.
+    Example:
+      IF (STRCMP(<ARGS>,Regressed) == 0)
+          // the scan counter went back: a faked heartbeat
+          LOCAL.Disconnect=1
+      ELIF (STRCMP(<ARGS>,Silent) == 0)
+          // the heartbeat stopped while the client goes on playing: note it for the staff
+          SERV.LOG heartbeat: account <LOCAL.Account>, silent for <dLOCAL.Seconds> seconds, IP <LOCAL.IP>
+      ENDIF
+    The return value is not used.
+TR: 56TX. TX client'ının bütünlük taramasının kalp atışı (0xBF.0x273C, docs/ClientApi.md Bölüm 34; sphere.ini:
+    IntegrityHeartbeat, IntegrityHeartbeatTimeout). Client taramasının sayacını bulgu yokken de gönderir: ilki karakter
+    listesinde, sonra dakikada bir, öteki paketleriyle aynı thread'den. Kalp atışı kesilir, sayacı durur ya da geri
+    giderse bu fonksiyon çağrılır: biri taramayı susturmuştur (zamanlayıcısını sökmüş, thread'ini dondurmuş,
+    paketlerini ayıklamış). Her olay log'a (uyarı) ve olay kaydına (cheat.heartbeat) da yazılır. Sunucu kendiliğinden
+    kimseyi engellemez. Donan client ya da takılan bağlantı hiçbir paket göndermez ve bildirilmez. Bir bağlantıda en
+    çok 32 olay.
+    Değişkenler:
+      SRC, ARGO          --> client (hâlâ karakter listesinde olabilir, karakteri yok)
+      ARGS               --> neden (LOCAL.Reason gibi):
+                             Silent: kalp atışı kesildi ama client paket göndermeyi sürdürüyor. Kesin değil.
+                             Stalled: kalp atışı geliyor ama tarama sayacı ilerlemiyor (tarama thread'i durmuş).
+                             Kesin değil.
+                             Regressed: tarama sayacı geri gitti. Kesin: gerçek client bunu hiç yapmaz.
+                             Missing: raporunu gönderen client hiç kalp atışı göndermedi (sadece
+                             IntegrityHeartbeat=2: eski client ya da kalp atışı sökülmüş client; bağlantı başına bir
+                             kez). Kesin değil.
+      ARGN1              --> saniye (LOCAL.Seconds gibi): son kalp atışından (Silent), rapordan (Missing), sayacın son
+                             değişmesinden (Stalled) beri; Regressed'de 0
+      ARGN2              --> client'ın son bildirdiği tarama sayacı (LOCAL.Scans gibi)
+      LOCAL.Previous     --> geri gitmeden önceki sayaç (Regressed)
+      LOCAL.Age          --> son kalp atışında client'ın son taramasından beri geçen saniye
+      LOCAL.Interval     --> client'ın bildirdiği kalp atışı aralığı, saniye (Missing'te 0)
+      LOCAL.ScanFailed, LOCAL.Development --> son kalp atışının bayrakları: son tarama hata verdi, geliştirme derlemesi
+      LOCAL.Definite     --> Regressed'de 1, ötekilerde 0
+    ve kurcalama olaylarının ortak değişkenleri ve kararları (f_onclient_packetmap'in üstünde); LOCAL.Count bu IP
+    adresinin kalp atışı olaylarının sayısı. LOCAL.Disconnect=1 bağlantıyı keser.
+    Kalp atışı taramanın çalıştığını gösterir, her şeyi bulduğunu değil: yeterince derin değiştirilmiş client sayacı
+    çalışır bırakabilir. Kural yazmadan önce log'u izleyin.
+    Örnek:
+      IF (STRCMP(<ARGS>,Regressed) == 0)
+          // tarama sayacı geri gitti: taklit edilmiş kalp atışı
+          LOCAL.Disconnect=1
+      ELIF (STRCMP(<ARGS>,Silent) == 0)
+          // client oynamayı sürdürürken kalp atışı kesildi: staff için not
+          SERV.LOG heartbeat: account <LOCAL.Account>, silent for <dLOCAL.Seconds> seconds, IP <LOCAL.IP>
       ENDIF
     Dönüş değeri kullanılmaz.
 ```
