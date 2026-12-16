@@ -1188,23 +1188,35 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //     The findings are the client's own word: a modified client can stay silent, so no finding proves nothing.
 //     Variables:
 //       SRC, ARGO          --> client (may still be on the character list, with no character)
-//       ARGS               --> kind (as LOCAL.Reason): Debugger, Module, ManualMap, CodePatch, Hook, Preload, Unknown
-//       ARGN1              --> number of the kind: 1 Debugger, 2 Module, 3 ManualMap, 4 CodePatch, 5 Hook, 6 Preload
+//       ARGS               --> kind (as LOCAL.Reason): Debugger, Module, ManualMap, CodePatch, Hook, Preload,
+//                              Environment, Unknown (a kind of a newer client)
+//       ARGN1              --> number of the kind: 1 Debugger, 2 Module, 3 ManualMap, 4 CodePatch, 5 Hook, 6 Preload,
+//                              7 Environment
 //       ARGN2              --> flags: 1 signed, 2 in the client's folder, 64 development (Debug) build of the client
 //       LOCAL.Signed, LOCAL.ClientFolder, LOCAL.Development --> those flags as 0 or 1
 //       LOCAL.Detail       --> Debugger: how it was seen (IsDebuggerPresent, RemoteDebugger, DebugPort, DebugObject,
-//                              DebugFlags, HardwareBreakpoint, Traced, or the old anticheat's name for it)
+//                              DebugFlags, HiddenDebugger, HardwareBreakpoint, Traced, or the old anticheat's name for
+//                              it). HiddenDebugger: the kernel says the process is being debugged but the process's
+//                              own flag was cleared (the debugger hides itself)
 //                              Module: <category>\<file>, a library loaded into the client that is neither the
 //                              client's nor signed; category client, programfiles, appdata, temp, system or other
 //                              ManualMap: size of executable memory with a program header that no file backs
 //                              CodePatch: <section>+0x<offset>, a page of the client's own code changed after startup
-//                              Hook: <library>!<function> whose first bytes jump elsewhere (ws2_32!WSASend...)
+//                              Hook: <library>!<function> whose first bytes jump elsewhere: a network function
+//                              (ws2_32!WSASend...) or a system function the debugger checks call
+//                              (ntdll!NtQueryInformationProcess, kernelbase!IsDebuggerPresent...)
 //                              Preload: libraries forced into the process (macOS, Linux)
+//                              Environment: the surroundings of the process. Parent:<exe> a known debugger or analysis
+//                              tool started the client (file name, lower case); DebugHeap the process was created
+//                              under a debugger; KernelDebugger a kernel debugger is enabled; TestSigning Windows is in
+//                              test signing mode (unsigned kernel drivers can load)
 //                              Control characters, commas and quotes are replaced by '?'.
 //       LOCAL.Sha256       --> SHA-256 of the file (hex), empty when there is none
 //       LOCAL.Definite     --> 1 for CodePatch and ManualMap, and for Debugger unless it is a development build;
-//                              0 for Module, Preload and Hook: overlays, antivirus and input software load libraries
-//                              too, and proxy or ping tools (Proxifier, Sandboxie) hook the network functions
+//                              0 for Module, Preload, Hook, Environment and Unknown: overlays, antivirus and input
+//                              software load libraries too, proxy or ping tools (Proxifier, Sandboxie) hook the network
+//                              functions, antivirus hooks the system functions, and test signing or a kernel debugger
+//                              is also on at a driver developer's machine
 //     and the common variables and decisions of the tamper events (above f_onclient_packetmap). LOCAL.Disconnect=1
 //     closes the connection; the findings after it in the same packet are not read.
 //     Example:
@@ -1224,23 +1236,35 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //     değiştirilmiş client susabilir, yani bulgu olmaması bir şeyi kanıtlamaz.
 //     Değişkenler:
 //       SRC, ARGO          --> client (hâlâ karakter listesinde olabilir, karakteri yok)
-//       ARGS               --> tür (LOCAL.Reason gibi): Debugger, Module, ManualMap, CodePatch, Hook, Preload, Unknown
-//       ARGN1              --> türün numarası: 1 Debugger, 2 Module, 3 ManualMap, 4 CodePatch, 5 Hook, 6 Preload
+//       ARGS               --> tür (LOCAL.Reason gibi): Debugger, Module, ManualMap, CodePatch, Hook, Preload,
+//                              Environment, Unknown (client'ın yeni bir türü)
+//       ARGN1              --> türün numarası: 1 Debugger, 2 Module, 3 ManualMap, 4 CodePatch, 5 Hook, 6 Preload,
+//                              7 Environment
 //       ARGN2              --> bayraklar: 1 imzalı, 2 client'ın klasöründe, 64 client'ın geliştirme (Debug) derlemesi
 //       LOCAL.Signed, LOCAL.ClientFolder, LOCAL.Development --> o bayraklar, 0 ya da 1
 //       LOCAL.Detail       --> Debugger: nasıl görüldüğü (IsDebuggerPresent, RemoteDebugger, DebugPort, DebugObject,
-//                              DebugFlags, HardwareBreakpoint, Traced ya da eski anticheat'in verdiği ad)
+//                              DebugFlags, HiddenDebugger, HardwareBreakpoint, Traced ya da eski anticheat'in verdiği
+//                              ad). HiddenDebugger: çekirdek sürecin debug edildiğini söylüyor ama sürecin kendi
+//                              bayrağı silinmiş (debugger gizleniyor)
 //                              Module: <kategori>\<dosya>, client'a yüklenmiş, client'ın olmayan ve imzasız kütüphane;
 //                              kategori client, programfiles, appdata, temp, system ya da other
 //                              ManualMap: arkasında dosya olmayan, program başlıklı çalıştırılabilir belleğin boyu
 //                              CodePatch: <bölüm>+0x<konum>, client'ın kendi kodunun açılıştan sonra değişen sayfası
-//                              Hook: ilk byte'ları başka yere atlayan <kütüphane>!<fonksiyon> (ws2_32!WSASend...)
+//                              Hook: ilk byte'ları başka yere atlayan <kütüphane>!<fonksiyon>: ağ fonksiyonu
+//                              (ws2_32!WSASend...) ya da debugger denetimlerinin çağırdığı sistem fonksiyonu
+//                              (ntdll!NtQueryInformationProcess, kernelbase!IsDebuggerPresent...)
 //                              Preload: sürece zorla yüklenen kütüphaneler (macOS, Linux)
+//                              Environment: sürecin ortamı. Parent:<exe> client'ı bilinen bir debugger ya da analiz
+//                              aracı açtı (dosya adı, küçük harfle); DebugHeap süreç debugger altında yaratıldı;
+//                              KernelDebugger çekirdek debugger'ı açık; TestSigning Windows test imzası kipinde
+//                              (imzasız çekirdek sürücüsü yüklenebilir)
 //                              Kontrol karakteri, virgül ve tırnak yerine '?'.
 //       LOCAL.Sha256       --> dosyanın SHA-256'sı (hex), yoksa boş
-//       LOCAL.Definite     --> CodePatch ve ManualMap'te 1; Debugger'da geliştirme derlemesi değilse 1; Module, Preload
-//                              ve Hook'ta 0: overlay, antivirüs, fare ve klavye yazılımı da kütüphane yükler, proxy ve
-//                              ping araçları (Proxifier, Sandboxie) ağ fonksiyonlarına kanca atar
+//       LOCAL.Definite     --> CodePatch ve ManualMap'te 1; Debugger'da geliştirme derlemesi değilse 1; Module,
+//                              Preload, Hook, Environment ve Unknown'da 0: overlay, antivirüs, fare ve klavye yazılımı
+//                              da kütüphane yükler, proxy ve ping araçları (Proxifier, Sandboxie) ağ fonksiyonlarına,
+//                              antivirüs sistem fonksiyonlarına kanca atar, test imzası ve çekirdek debugger'ı sürücü
+//                              geliştirenin makinesinde de açıktır
 //     ve kurcalama olaylarının ortak değişkenleri ve kararları (f_onclient_packetmap'in üstünde). LOCAL.Disconnect=1
 //     bağlantıyı keser; aynı paketteki sonraki bulgular okunmaz.
 //     Örnek:
