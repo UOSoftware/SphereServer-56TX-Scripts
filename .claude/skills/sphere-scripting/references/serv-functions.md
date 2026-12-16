@@ -894,7 +894,7 @@ EN: Every protection layer calls its own function when it refuses an attempt or 
       f_onclient_charlistgate  character list checks: client report, pin and two-factor limits
       f_onclient_build         build proof (API: launch notice, account and profile requests)
       f_onclient_integrity     the TX client's findings about its own process: debugger, injection, patched code
-      f_onclient_heartbeat     the heartbeat of the TX client's integrity scan: a silenced or stalled scan
+      f_onclient_heartbeat     the heartbeat of the integrity scan: a silenced or stalled scan, a wrong native proof
     The server blocks nobody by itself. It writes its log line as before, counts the attempt for the IP address
     (for TamperMemory minutes, sphere.ini; default one day) and calls the function: the script decides.
     Variables common to the seven functions:
@@ -934,7 +934,7 @@ TR: Her koruma katmanı bir denemeyi reddedince ya da kurcalama görünce kendi 
       f_onclient_charlistgate  karakter listesinin denetimleri: client'ın raporu, pin ve iki adımlı kod sınırları
       f_onclient_build         derleme kanıtı (API: açılış bildirimi, hesap ve profil istekleri)
       f_onclient_integrity     TX client'ının kendi süreci hakkındaki bulguları: debugger, enjeksiyon, yamalı kod
-      f_onclient_heartbeat     TX client'ının bütünlük taramasının kalp atışı: susturulan ya da duran tarama
+      f_onclient_heartbeat     bütünlük taramasının kalp atışı: susturulan ya da duran tarama, tutmayan native kanıt
     Sunucu kendiliğinden kimseyi engellemez. Log satırını eskisi gibi yazar, denemeyi IP adresi için sayar
     (sphere.ini'deki TamperMemory dakika boyunca; varsayılan bir gün) ve fonksiyonu çağırır: kararı script verir.
     Yedi fonksiyonun ortak değişkenleri:
@@ -1259,12 +1259,14 @@ TR: 56TX. TX client'ının kendi süreci hakkında bildirdiği her bulgu için �
 
 ```
 EN: 56TX. The heartbeat of the TX client's integrity scan (0xBF.0x273C, docs/ClientApi.md section 34; sphere.ini:
-    IntegrityHeartbeat, IntegrityHeartbeatTimeout). The client sends the counter of its scan even when it found
-    nothing: first on the character list, then once a minute, from the same thread as its other packets. This function
-    is called when the heartbeat stops, or its counter stops or goes back: somebody silenced the scan (removed its
-    timer, froze its thread, filtered its packets). Each event is also written to the log (a warning) and the audit
-    record (cheat.heartbeat). The server blocks nobody by itself. A frozen client or a stalled connection sends no
-    packet at all and is never reported. At most 32 events on a connection.
+    IntegrityHeartbeat, IntegrityHeartbeatTimeout, IntegrityAttest). The client sends the counter of its scan even
+    when it found nothing: first on the character list, then once a minute, from the same thread as its other
+    packets. This function is called when the heartbeat stops, or its counter stops or goes back: somebody silenced
+    the scan (removed its timer, froze its thread, filtered its packets). The Windows client also adds a proof made
+    with a secret that only the native library of its own build holds (section 34.8): the function is called when
+    that proof does not verify, or does not come on a connection where it is expected. Each event is also written
+    to the log (a warning) and the audit record (cheat.heartbeat). The server blocks nobody by itself. A frozen
+    client or a stalled connection sends no packet at all and is never reported. At most 32 events on a connection.
     Variables:
       SRC, ARGO          --> client (may still be on the character list, with no character)
       ARGS               --> reason (as LOCAL.Reason):
@@ -1274,21 +1276,33 @@ EN: 56TX. The heartbeat of the TX client's integrity scan (0xBF.0x273C, docs/Cli
                              Regressed: the scan counter went back. Definite: the real client never does this.
                              Missing: a client that sent its report never sent a heartbeat (IntegrityHeartbeat=2 only:
                              an old client, or one with the heartbeat removed; once per connection). Not definite.
+                             BadAttest: the native proof in the heartbeat does not verify (the library was replaced,
+                             or the heartbeat is sent from outside the client). Definite: the real client never
+                             does this.
+                             NoAttest: the build has a proof but the client sends none. Not definite, once per
+                             connection (with LOCAL.NativeMismatch 1 it can be an update that stopped half way).
       ARGN1              --> seconds (as LOCAL.Seconds): since the last heartbeat (Silent), since the report (Missing),
-                             since the counter last moved (Stalled); 0 for Regressed
+                             since the counter last moved (Stalled); 0 for Regressed, BadAttest and NoAttest
       ARGN2              --> the scan counter the client reported last (as LOCAL.Scans)
       LOCAL.Previous     --> the counter before it went back (Regressed)
       LOCAL.Age          --> seconds since the client's last scan, as of its last heartbeat
       LOCAL.Interval     --> the heartbeat interval the client announced, seconds (0 for Missing)
       LOCAL.ScanFailed, LOCAL.Development --> flags of the last heartbeat: the last scan failed, development build
-      LOCAL.Definite     --> 1 for Regressed, 0 for the others
+      LOCAL.Attest       --> the native proof of the last heartbeat: 0 not expected (Mac build, old build,
+                             IntegrityAttest=0), 1 valid, 2 missing, 3 wrong. Set on the events of every reason
+      LOCAL.NativeMismatch --> 1: the client reported that its native library does not belong to its build
+      LOCAL.Definite     --> 1 for Regressed and BadAttest, 0 for the others
     and the common variables and decisions of the tamper events (above f_onclient_packetmap); LOCAL.Count is the
     number of heartbeat events of this IP address. LOCAL.Disconnect=1 closes the connection.
     The heartbeat shows that the scan runs, not that it finds everything: a client modified deeply enough can keep
-    the counter going. Watch the log before writing a rule.
+    the counter going. The native proof shows that the library of the client's own build answers, not what that
+    library measured. Watch the log before writing a rule.
     Example:
       IF (STRCMP(<ARGS>,Regressed) == 0)
           // the scan counter went back: a faked heartbeat
+          LOCAL.Disconnect=1
+      ELIF (STRCMP(<ARGS>,BadAttest) == 0)
+          // the native proof is wrong: the heartbeat was not made with the library of the client's build
           LOCAL.Disconnect=1
       ELIF (STRCMP(<ARGS>,Silent) == 0)
           // the heartbeat stopped while the client goes on playing: note it for the staff
@@ -1296,12 +1310,14 @@ EN: 56TX. The heartbeat of the TX client's integrity scan (0xBF.0x273C, docs/Cli
       ENDIF
     The return value is not used.
 TR: 56TX. TX client'ının bütünlük taramasının kalp atışı (0xBF.0x273C, docs/ClientApi.md Bölüm 34; sphere.ini:
-    IntegrityHeartbeat, IntegrityHeartbeatTimeout). Client taramasının sayacını bulgu yokken de gönderir: ilki karakter
-    listesinde, sonra dakikada bir, öteki paketleriyle aynı thread'den. Kalp atışı kesilir, sayacı durur ya da geri
-    giderse bu fonksiyon çağrılır: biri taramayı susturmuştur (zamanlayıcısını sökmüş, thread'ini dondurmuş,
-    paketlerini ayıklamış). Her olay log'a (uyarı) ve olay kaydına (cheat.heartbeat) da yazılır. Sunucu kendiliğinden
-    kimseyi engellemez. Donan client ya da takılan bağlantı hiçbir paket göndermez ve bildirilmez. Bir bağlantıda en
-    çok 32 olay.
+    IntegrityHeartbeat, IntegrityHeartbeatTimeout, IntegrityAttest). Client taramasının sayacını bulgu yokken de
+    gönderir: ilki karakter listesinde, sonra dakikada bir, öteki paketleriyle aynı thread'den. Kalp atışı kesilir,
+    sayacı durur ya da geri giderse bu fonksiyon çağrılır: biri taramayı susturmuştur (zamanlayıcısını sökmüş,
+    thread'ini dondurmuş, paketlerini ayıklamış). Windows client'ı kalp atışına, sadece kendi derlemesinin native
+    kütüphanesinde duran bir sırla yapılmış kanıt da ekler (Bölüm 34.8): kanıt tutmaz ya da beklendiği bağlantıda
+    gelmezse de fonksiyon çağrılır. Her olay log'a (uyarı) ve olay kaydına (cheat.heartbeat) da yazılır. Sunucu
+    kendiliğinden kimseyi engellemez. Donan client ya da takılan bağlantı hiçbir paket göndermez ve bildirilmez. Bir
+    bağlantıda en çok 32 olay.
     Değişkenler:
       SRC, ARGO          --> client (hâlâ karakter listesinde olabilir, karakteri yok)
       ARGS               --> neden (LOCAL.Reason gibi):
@@ -1312,21 +1328,32 @@ TR: 56TX. TX client'ının bütünlük taramasının kalp atışı (0xBF.0x273C,
                              Missing: raporunu gönderen client hiç kalp atışı göndermedi (sadece
                              IntegrityHeartbeat=2: eski client ya da kalp atışı sökülmüş client; bağlantı başına bir
                              kez). Kesin değil.
+                             BadAttest: kalp atışındaki native kanıt tutmuyor (kütüphane değiştirilmiş ya da kalp
+                             atışı client'ın dışından gönderiliyor). Kesin: gerçek client bunu hiç yapmaz.
+                             NoAttest: derlemesinin kanıtı var ama client göndermiyor. Kesin değil, bağlantı başına
+                             bir kez (LOCAL.NativeMismatch 1 ise yarım kalmış bir güncelleme olabilir).
       ARGN1              --> saniye (LOCAL.Seconds gibi): son kalp atışından (Silent), rapordan (Missing), sayacın son
-                             değişmesinden (Stalled) beri; Regressed'de 0
+                             değişmesinden (Stalled) beri; Regressed, BadAttest ve NoAttest'te 0
       ARGN2              --> client'ın son bildirdiği tarama sayacı (LOCAL.Scans gibi)
       LOCAL.Previous     --> geri gitmeden önceki sayaç (Regressed)
       LOCAL.Age          --> son kalp atışında client'ın son taramasından beri geçen saniye
       LOCAL.Interval     --> client'ın bildirdiği kalp atışı aralığı, saniye (Missing'te 0)
       LOCAL.ScanFailed, LOCAL.Development --> son kalp atışının bayrakları: son tarama hata verdi, geliştirme derlemesi
-      LOCAL.Definite     --> Regressed'de 1, ötekilerde 0
+      LOCAL.Attest       --> son kalp atışının native kanıtı: 0 beklenmiyor (Mac derlemesi, eski derleme,
+                             IntegrityAttest=0), 1 tuttu, 2 gelmedi, 3 tutmadı. Her nedenin olayında dolu
+      LOCAL.NativeMismatch --> 1: client native kütüphanesinin kendi derlemesine ait olmadığını bildirdi
+      LOCAL.Definite     --> Regressed ve BadAttest'te 1, ötekilerde 0
     ve kurcalama olaylarının ortak değişkenleri ve kararları (f_onclient_packetmap'in üstünde); LOCAL.Count bu IP
     adresinin kalp atışı olaylarının sayısı. LOCAL.Disconnect=1 bağlantıyı keser.
     Kalp atışı taramanın çalıştığını gösterir, her şeyi bulduğunu değil: yeterince derin değiştirilmiş client sayacı
-    çalışır bırakabilir. Kural yazmadan önce log'u izleyin.
+    çalışır bırakabilir. Native kanıt client'ın kendi derlemesinin kütüphanesinin cevap verdiğini gösterir, o
+    kütüphanenin ne ölçtüğünü değil. Kural yazmadan önce log'u izleyin.
     Örnek:
       IF (STRCMP(<ARGS>,Regressed) == 0)
           // tarama sayacı geri gitti: taklit edilmiş kalp atışı
+          LOCAL.Disconnect=1
+      ELIF (STRCMP(<ARGS>,BadAttest) == 0)
+          // native kanıt tutmuyor: kalp atışı client'ın derlemesinin kütüphanesiyle yapılmamış
           LOCAL.Disconnect=1
       ELIF (STRCMP(<ARGS>,Silent) == 0)
           // client oynamayı sürdürürken kalp atışı kesildi: staff için not
