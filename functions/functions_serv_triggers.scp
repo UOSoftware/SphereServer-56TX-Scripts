@@ -79,6 +79,11 @@ f_onclient_program
 f_onclient_webidentity
 f_onclient_badpacket
 f_onclient_packetmap
+f_onclient_sessioncrypt
+f_onclient_loginchain
+f_onclient_charlistgate
+f_onclient_build
+f_onclient_integrity
 f_onclient_account_create
 f_onclient_report
 
@@ -175,6 +180,9 @@ f_onprofileshare
 //       ARGN1           --> connection type (3 login server, 4 game server, 5 HTTP, 6 telnet, 7 UOG, 8 Axis)
 //       ARGN2           --> number of other IP addresses with an open session on this account (MaxConnectionsPerAccount)
 //       LOCAL.OtherIPs  --> those IP addresses, separated by commas
+//       LOCAL.TamperCount --> 56TX: definite tamper attempts of this IP address within TamperMemory (see the tamper
+//                             events below); an account that logs in with the real client after them can be marked here
+//       LOCAL.TamperTotal --> 56TX: all counted attempts of this IP address
 //     Return:
 //       0 --> allow the login (default)
 //       1 --> deny the login
@@ -185,6 +193,9 @@ f_onprofileshare
 //       ARGN1           --> bağlantı türü (3 giriş sunucusu, 4 oyun sunucusu, 5 HTTP, 6 telnet, 7 UOG, 8 Axis)
 //       ARGN2           --> hesapta açık oturumu olan öteki IP adresi sayısı (MaxConnectionsPerAccount)
 //       LOCAL.OtherIPs  --> o IP adresleri, virgülle
+//       LOCAL.TamperCount --> 56TX: bu IP adresinin TamperMemory içindeki kesin kurcalama denemeleri (aşağıdaki
+//                             kurcalama olayları); onlardan sonra gerçek client'la giren hesap burada işaretlenebilir
+//       LOCAL.TamperTotal --> 56TX: bu IP adresinin sayılan bütün denemeleri
 //     Dönüş:
 //       0 --> giriş kabul edilir (varsayılan)
 //       1 --> giriş reddedilir
@@ -884,6 +895,85 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //       LOCAL.Account --> hesap adı (yoksa boş)
 
 
+//****************************************************************************
+// 56TX: tamper events / kurcalama olayları (docs/ClientApi.md 33)
+//****************************************************************************
+// EN: Every protection layer calls its own function when it refuses an attempt or sees tampering:
+//       f_onclient_packetmap     packet map (PacketMap)
+//       f_onclient_sessioncrypt  session encryption (SessionCrypt): handshake and records
+//       f_onclient_loginchain    login chain (LoginChain): the proof of the launch notice
+//       f_onclient_charlistgate  character list checks: client report, pin and two-factor limits
+//       f_onclient_build         build proof (API: launch notice, account and profile requests)
+//       f_onclient_integrity     the TX client's findings about its own process: debugger, injection, patched code
+//     The server blocks nobody by itself. It writes its log line as before, counts the attempt for the IP address
+//     (for TamperMemory minutes, sphere.ini; default one day) and calls the function: the script decides.
+//     Variables common to the six functions:
+//       LOCAL.Reason    --> what happened (the names are listed at each function)
+//       LOCAL.IP        --> IP address
+//       LOCAL.Account   --> account name (empty while it is not known)
+//       LOCAL.Device    --> device id of the client's launch notice (empty while it is not known)
+//       LOCAL.Definite  --> 1: the real TX client never does this (tampering). 0: an honest player can end up here too
+//                           (old client, wrong clock, changed server key, overlay or antivirus)
+//       LOCAL.Count     --> attempts of this IP address in this layer within TamperMemory, this one included
+//       LOCAL.Total     --> its attempts in all layers
+//       LOCAL.Definites --> those of them that are definite
+//       LOCAL.Since     --> seconds since its first counted attempt
+//     Decisions (set them in the function; the return value is not used):
+//       LOCAL.BlockIP=<seconds> --> block the IP address on the game ports, like SERV.BLOCKIP (f_onserver_blockip is
+//                                   called). The ClassicUO Web proxy is never blocked. The API is not affected.
+//       LOCAL.BlockAccount=1    --> block the account, like ACCOUNT <name> BLOCK 1 (f_onaccount_block is called)
+//       LOCAL.Disconnect=1      --> close the connection. Most events close it anyway; it matters where the connection
+//                                   goes on: integrity findings, LoginChain=1, a client without a report. No effect in
+//                                   f_onclient_build (an API request has no game connection).
+//     Honest players produce the reasons that are not definite, and one reason again and again; someone probing the
+//     protocol produces definite ones and many different ones in a short time. Watch the log for a few days before
+//     blocking on a rule. Examples (as they would be written in a function):
+//       IF (<dLOCAL.Definites> >= 3)
+//           // three definite attempts from this address within TamperMemory: one hour off the game ports
+//           LOCAL.BlockIP=3600
+//       ENDIF
+//       IF (<dLOCAL.Definite>) && !(<ISEMPTY <LOCAL.Account>>)
+//           SERV.LOG tamper: account <LOCAL.Account>, <LOCAL.Reason>, IP <LOCAL.IP>, device <LOCAL.Device>
+//       ENDIF
+// TR: Her koruma katmanı bir denemeyi reddedince ya da kurcalama görünce kendi fonksiyonunu çağırır:
+//       f_onclient_packetmap     paket haritası (PacketMap)
+//       f_onclient_sessioncrypt  oturum şifrelemesi (SessionCrypt): el sıkışması ve kayıtlar
+//       f_onclient_loginchain    giriş zinciri (LoginChain): açılış bildiriminin kanıtı
+//       f_onclient_charlistgate  karakter listesinin denetimleri: client'ın raporu, pin ve iki adımlı kod sınırları
+//       f_onclient_build         derleme kanıtı (API: açılış bildirimi, hesap ve profil istekleri)
+//       f_onclient_integrity     TX client'ının kendi süreci hakkındaki bulguları: debugger, enjeksiyon, yamalı kod
+//     Sunucu kendiliğinden kimseyi engellemez. Log satırını eskisi gibi yazar, denemeyi IP adresi için sayar
+//     (sphere.ini'deki TamperMemory dakika boyunca; varsayılan bir gün) ve fonksiyonu çağırır: kararı script verir.
+//     Altı fonksiyonun ortak değişkenleri:
+//       LOCAL.Reason    --> ne olduğu (adlar her fonksiyonda yazılı)
+//       LOCAL.IP        --> IP adresi
+//       LOCAL.Account   --> hesap adı (henüz bilinmiyorsa boş)
+//       LOCAL.Device    --> client'ın açılış bildirimindeki cihaz kimliği (henüz bilinmiyorsa boş)
+//       LOCAL.Definite  --> 1: gerçek TX client'ı bunu hiç yapmaz (kurcalama). 0: dürüst oyuncu da buraya düşebilir
+//                           (eski client, yanlış saat, değişen sunucu anahtarı, overlay ya da antivirüs)
+//       LOCAL.Count     --> bu IP adresinin bu katmanda TamperMemory içindeki denemeleri, bu deneme dahil
+//       LOCAL.Total     --> bütün katmanlardaki denemeleri
+//       LOCAL.Definites --> onlardan kesin olanlar
+//       LOCAL.Since     --> sayılan ilk denemesinden beri saniye
+//     Kararlar (fonksiyonda yazılır; dönüş değeri kullanılmaz):
+//       LOCAL.BlockIP=<saniye> --> IP adresini oyun portlarında engeller, SERV.BLOCKIP gibi (f_onserver_blockip
+//                                  çağrılır). ClassicUO Web'in proxy'si hiç engellenmez. API etkilenmez.
+//       LOCAL.BlockAccount=1   --> hesabı engeller, ACCOUNT <ad> BLOCK 1 gibi (f_onaccount_block çağrılır)
+//       LOCAL.Disconnect=1     --> bağlantıyı keser. Olayların çoğu zaten keser; bağlantının sürdüğü yerde işe yarar:
+//                                  bütünlük bulguları, LoginChain=1, raporsuz client. f_onclient_build'de etkisi yok
+//                                  (API isteğinin oyun bağlantısı yok).
+//     Dürüst oyuncu kesin olmayan nedenleri üretir ve hep aynı nedeni; protokolü kurcalayan kesin olanları ve kısa
+//     sürede birbirinden farklı çok nedeni. Bir kurala göre engellemeden önce log'u birkaç gün izleyin. Örnekler
+//     (fonksiyonun içine yazılacağı gibi):
+//       IF (<dLOCAL.Definites> >= 3)
+//           // bu adresten TamperMemory içinde üç kesin deneme: oyun portlarına bir saat kapalı
+//           LOCAL.BlockIP=3600
+//       ENDIF
+//       IF (<dLOCAL.Definite>) && !(<ISEMPTY <LOCAL.Account>>)
+//           SERV.LOG tamper: account <LOCAL.Account>, <LOCAL.Reason>, IP <LOCAL.IP>, device <LOCAL.Device>
+//       ENDIF
+
+
 [FUNCTION f_onclient_packetmap]
 // EN: 56TX. Called when a packet-mapped connection (PacketMap 1 or 2 in sphere.ini, SessionCrypt protocol 3,
 //     docs/ClientApi.md section 29) is closed because of a sender that does not know the map. The connection is always
@@ -895,9 +985,10 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //                         map), 4 the launch token of the proof record can't be opened
 //       ARGN2         --> decoded packet number (for 1 and 2; 0x0100 and up is a trap)
 //       ARGN3         --> body length (for 1 and 2), length of the data without a map (for 3)
-//       LOCAL.Reason  --> Trap, Length, NoMap, Token
+//       LOCAL.Reason  --> Trap, Length, NoMap, Token (all definite but Token: the server key may have changed)
 //       LOCAL.IP      --> IP address
 //       LOCAL.Account --> account name (empty before the login packet)
+//     and the other common variables and decisions of the tamper events (above).
 //     The return value is not used.
 // TR: 56TX. Paket haritalı bağlantı (sphere.ini'de PacketMap 1 ya da 2, SessionCrypt sürüm 3, docs/ClientApi.md Bölüm
 //     29) haritayı bilmeyen bir gönderici yüzünden kesilirken çağrılır. Bağlantı her durumda kesilir: akışın devamı
@@ -908,9 +999,235 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //                         veri (harita yok), 4 kanıt kaydının açılış jetonu açılmıyor
 //       ARGN2         --> çözülen paket numarası (1 ve 2'de; 0x0100 ve üstü tuzak)
 //       ARGN3         --> gövdenin uzunluğu (1 ve 2'de), haritasız verinin uzunluğu (3'te)
-//       LOCAL.Reason  --> Trap, Length, NoMap, Token
+//       LOCAL.Reason  --> Trap, Length, NoMap, Token (Token dışında hepsi kesin: sunucunun anahtarı değişmiş olabilir)
 //       LOCAL.IP      --> IP adresi
 //       LOCAL.Account --> hesap adı (giriş paketinden önce boş)
+//     ve kurcalama olaylarının öteki ortak değişkenleri ve kararları (yukarıda).
+//     Dönüş değeri kullanılmaz.
+
+
+[FUNCTION f_onclient_sessioncrypt]
+// EN: 56TX. Tamper event of the session encryption (SessionCrypt 1 or 2 in sphere.ini): a handshake that is refused, a
+//     record that can't be opened, or (SessionCrypt=2) a client without session encryption. The connection is closed.
+//     Variables:
+//       SRC, ARGO    --> client
+//       ARGS         --> reason (as LOCAL.Reason)
+//       ARGN1, ARGN2 --> Garbage: first byte and length of the data; Unprocessed: number of bytes; otherwise 0
+//       LOCAL.Text   --> the explanation written to the log (may be empty)
+//       LOCAL.Reason --> definite:
+//                          BadPublicKey  the key in the handshake is not a point on the curve (a made-up handshake)
+//                          BadTag        the record can't be verified: altered, reordered, replayed, or sealed by
+//                                        someone who doesn't have the session keys (a replayed handshake ends here)
+//                          BadLength     the record has an invalid length
+//                          Exhausted     the record counter ran out
+//                        not definite:
+//                          BadVersion      unknown protocol version (a newer or broken client)
+//                          NeedsPacketMap  PacketMap=2 and the client offers protocol 1 or 2 (an old TX client)
+//                          Unprocessed     the record was fine, the packet in it could not be processed
+//                          NoSession       SessionCrypt=2 and a client without session encryption (another client
+//                                          program; it gets login error 21)
+//                          Garbage         SessionCrypt=2 and a few bytes that are no handshake (a scanner, a probe)
+//     and the common variables and decisions of the tamper events (above f_onclient_packetmap).
+//     The return value is not used.
+// TR: 56TX. Oturum şifrelemesinin (sphere.ini'de SessionCrypt 1 ya da 2) kurcalama olayı: reddedilen el sıkışması,
+//     açılamayan kayıt ya da (SessionCrypt=2) oturum şifrelemesiz client. Bağlantı kesilir.
+//     Değişkenler:
+//       SRC, ARGO    --> client
+//       ARGS         --> neden (LOCAL.Reason gibi)
+//       ARGN1, ARGN2 --> Garbage: verinin ilk byte'ı ve uzunluğu; Unprocessed: byte sayısı; ötekilerde 0
+//       LOCAL.Text   --> log'a yazılan açıklama (boş olabilir)
+//       LOCAL.Reason --> kesin:
+//                          BadPublicKey  el sıkışmasındaki anahtar eğrinin üstünde değil (uydurma el sıkışması)
+//                          BadTag        kayıt doğrulanamıyor: değiştirilmiş, sırası değişmiş, tekrar gönderilmiş ya da
+//                                        oturumun anahtarları olmayan biri mühürlemiş (tekrar gönderilen el sıkışması
+//                                        burada biter)
+//                          BadLength     kaydın uzunluğu geçersiz
+//                          Exhausted     kayıt sayacı tükendi
+//                        kesin değil:
+//                          BadVersion      bilinmeyen protokol sürümü (daha yeni ya da bozuk client)
+//                          NeedsPacketMap  PacketMap=2 ve client protokol 1 ya da 2 öneriyor (eski TX client'ı)
+//                          Unprocessed     kayıt sağlam, içindeki paket işlenemedi
+//                          NoSession       SessionCrypt=2 ve oturum şifrelemesiz client (başka bir client programı;
+//                                          giriş hatası 21 alır)
+//                          Garbage         SessionCrypt=2 ve el sıkışması olmayan birkaç byte (tarayıcı, deneme)
+//     ve kurcalama olaylarının ortak değişkenleri ve kararları (f_onclient_packetmap'in üstünde).
+//     Dönüş değeri kullanılmaz.
+
+
+[FUNCTION f_onclient_loginchain]
+// EN: 56TX. Tamper event of the login chain (LoginChain 1 or 2 in sphere.ini, docs/ClientApi.md section 14.8): a step
+//     of the chain was not proven, or the proof record itself is wrong. Accounts with LOGINCHAINEXEMPT are not reported.
+//     Variables:
+//       SRC, ARGO     --> client
+//       ARGS          --> reason (as LOCAL.Reason)
+//       ARGN1         --> step: 1 login server, 2 game server; 0 when the proof record itself is wrong
+//       ARGN2         --> 1 the login is refused (LoginChain=2), 0 it goes on (LoginChain=1)
+//       LOCAL.Refused --> as ARGN2
+//       LOCAL.Text    --> the explanation written to the log
+//       LOCAL.Reason  --> definite: BadProof (the proof does not belong to this connection), BadTransferProof, BadStep,
+//                         WrongStep (the proof of the other step), Malformed (the record is malformed), Twice (a second
+//                         proof record, or one after the login packet)
+//                         not definite: NoProof (no proof record: the client could not reach the API, or is old),
+//                         Protocol1, BadVersion, BadToken (the launch token can't be opened: the server key changed),
+//                         Expired, Future (clock), IpDiffers (LoginChainIp=2), NoTransfer, TransferLaunch,
+//                         NoTransferProof
+//     and the common variables and decisions of the tamper events (above f_onclient_packetmap). With LoginChain=1
+//     LOCAL.Disconnect=1 refuses the login.
+//     The return value is not used.
+// TR: 56TX. Giriş zincirinin (sphere.ini'de LoginChain 1 ya da 2, docs/ClientApi.md Bölüm 14.8) kurcalama olayı:
+//     zincirin bir adımı kanıtlanmadı ya da kanıt kaydının kendisi yanlış. LOGINCHAINEXEMPT'li hesaplar bildirilmez.
+//     Değişkenler:
+//       SRC, ARGO     --> client
+//       ARGS          --> neden (LOCAL.Reason gibi)
+//       ARGN1         --> adım: 1 giriş sunucusu, 2 oyun sunucusu; kanıt kaydının kendisi yanlışsa 0
+//       ARGN2         --> 1 giriş reddedildi (LoginChain=2), 0 sürüyor (LoginChain=1)
+//       LOCAL.Refused --> ARGN2 gibi
+//       LOCAL.Text    --> log'a yazılan açıklama
+//       LOCAL.Reason  --> kesin: BadProof (kanıt bu bağlantının değil), BadTransferProof, BadStep, WrongStep (öteki
+//                         adımın kanıtı), Malformed (kayıt bozuk), Twice (ikinci kanıt kaydı ya da giriş paketinden
+//                         sonra gelen)
+//                         kesin değil: NoProof (kanıt kaydı yok: client API'ye ulaşamadı ya da eski), Protocol1,
+//                         BadVersion, BadToken (açılış jetonu açılmıyor: sunucunun anahtarı değişti), Expired, Future
+//                         (saat), IpDiffers (LoginChainIp=2), NoTransfer, TransferLaunch, NoTransferProof
+//     ve kurcalama olaylarının ortak değişkenleri ve kararları (f_onclient_packetmap'in üstünde). LoginChain=1'de
+//     LOCAL.Disconnect=1 girişi reddeder.
+//     Dönüş değeri kullanılmaz.
+
+
+[FUNCTION f_onclient_charlistgate]
+// EN: 56TX. Tamper event of the character list checks (docs/ClientApi.md section 19): the client's report, the pin
+//     and the two-factor code on the character list.
+//     Variables:
+//       SRC, ARGO    --> client (on the character list, no character yet)
+//       ARGS         --> reason (as LOCAL.Reason)
+//       ARGN1, ARGN2 --> PinLimit and TotpLimit: wrong tries and the limit (PinMaxTries, TotpMaxTries); TotpLocked:
+//                        minutes left; otherwise 0
+//       LOCAL.Text   --> the explanation written to the log (may be empty)
+//       LOCAL.Reason --> definite: BadReport (the client report is malformed; the connection is closed)
+//                        not definite: NoReport (ClientReport=2 and the client sent no report; once per connection.
+//                        The connection goes on, but no character can be played, created or deleted),
+//                        PinLimit (too many wrong pins, the connection is closed), TotpLimit (too many wrong two-factor
+//                        codes: the codes are locked and the connection is closed), TotpLocked (a code while locked)
+//     and the common variables and decisions of the tamper events (above f_onclient_packetmap).
+//     The return value is not used.
+// TR: 56TX. Karakter listesinin denetimlerinin (docs/ClientApi.md Bölüm 19) kurcalama olayı: client'ın raporu, pin ve
+//     karakter listesindeki iki adımlı kod.
+//     Değişkenler:
+//       SRC, ARGO    --> client (karakter listesinde, henüz karakter yok)
+//       ARGS         --> neden (LOCAL.Reason gibi)
+//       ARGN1, ARGN2 --> PinLimit ve TotpLimit: yanlış deneme sayısı ve sınırı (PinMaxTries, TotpMaxTries); TotpLocked:
+//                        kalan dakika; ötekilerde 0
+//       LOCAL.Text   --> log'a yazılan açıklama (boş olabilir)
+//       LOCAL.Reason --> kesin: BadReport (client'ın raporu bozuk; bağlantı kesilir)
+//                        kesin değil: NoReport (ClientReport=2 ve client rapor göndermedi; bağlantı başına bir kez.
+//                        Bağlantı sürer ama karakter oynanamaz, yaratılamaz, silinemez), PinLimit (çok fazla yanlış
+//                        pin, bağlantı kesilir), TotpLimit (çok fazla yanlış iki adımlı kod: kodlar kilitlenir ve
+//                        bağlantı kesilir), TotpLocked (kilitliyken kod)
+//     ve kurcalama olaylarının ortak değişkenleri ve kararları (f_onclient_packetmap'in üstünde).
+//     Dönüş değeri kullanılmaz.
+
+
+[FUNCTION f_onclient_build]
+// EN: 56TX. Tamper event of the build proof (ClientBuild 1 or 2 in sphereApi.ini, docs/ClientApi.md section 20): a
+//     launch notice, account request or profile request came to the API without a valid proof of the client's build.
+//     There is no client: the function runs on the server, a moment after the request.
+//     Variables:
+//       ARGS          --> reason (as LOCAL.Reason)
+//       ARGN1         --> 1 the request was refused (ClientBuild=2), 0 it was only logged (ClientBuild=1)
+//       LOCAL.Refused --> as ARGN1
+//       LOCAL.Request --> launch, account or profile
+//       LOCAL.Build   --> build id the client named (empty: none)
+//       LOCAL.Account --> account of the launch notice (empty for the other requests and before the player typed it)
+//       LOCAL.Device  --> device id of the launch notice (empty for the other requests)
+//       LOCAL.Reason  --> definite: BadProof (the proof does not match the build's key), Malformed
+//                         not definite: Missing (no proof: not the TX client, or a Debug build), Unknown (a build the
+//                         server does not know yet), Expired (an old build: the player has not updated), Disabled
+//     and the common variables and decisions of the tamper events (above f_onclient_packetmap). LOCAL.Disconnect has
+//     no effect; LOCAL.BlockIP blocks the address on the game ports, not on the API.
+//     The return value is not used.
+// TR: 56TX. Derleme kanıtının (sphereApi.ini'de ClientBuild 1 ya da 2, docs/ClientApi.md Bölüm 20) kurcalama olayı:
+//     API'ye client'ın derlemesinin geçerli kanıtı olmadan açılış bildirimi, hesap isteği ya da profil isteği geldi.
+//     Client yok: fonksiyon sunucunun üzerinde, istekten bir an sonra çalışır.
+//     Değişkenler:
+//       ARGS          --> neden (LOCAL.Reason gibi)
+//       ARGN1         --> 1 istek reddedildi (ClientBuild=2), 0 sadece log'a yazıldı (ClientBuild=1)
+//       LOCAL.Refused --> ARGN1 gibi
+//       LOCAL.Request --> launch, account ya da profile
+//       LOCAL.Build   --> client'ın söylediği derleme kimliği (boş: yok)
+//       LOCAL.Account --> açılış bildirimindeki hesap (öteki isteklerde ve oyuncu yazmadan önce boş)
+//       LOCAL.Device  --> açılış bildirimindeki cihaz kimliği (öteki isteklerde boş)
+//       LOCAL.Reason  --> kesin: BadProof (kanıt derlemenin anahtarına uymuyor), Malformed
+//                         kesin değil: Missing (kanıt yok: TX client'ı değil ya da Debug derlemesi), Unknown (sunucunun
+//                         henüz tanımadığı derleme), Expired (eski derleme: oyuncu güncellememiş), Disabled
+//     ve kurcalama olaylarının ortak değişkenleri ve kararları (f_onclient_packetmap'in üstünde). LOCAL.Disconnect'in
+//     etkisi yok; LOCAL.BlockIP adresi oyun portlarında engeller, API'de değil.
+//     Dönüş değeri kullanılmaz.
+
+
+[FUNCTION f_onclient_integrity]
+// EN: 56TX. Called for every finding the TX client reports about its own process (0xBF.0x273B, docs/ClientApi.md
+//     section 33): right after its report on the character list, and later in game when a new finding appears. The
+//     client decides nothing and never closes itself: the script decides. Each finding is also written to the log (a
+//     warning) and the audit record (cheat.integrity). At most 16 findings in a packet and 64 on a connection are read.
+//     The findings are the client's own word: a modified client can stay silent, so no finding proves nothing.
+//     Variables:
+//       SRC, ARGO          --> client (may still be on the character list, with no character)
+//       ARGS               --> kind (as LOCAL.Reason): Debugger, Module, ManualMap, CodePatch, Hook, Preload, Unknown
+//       ARGN1              --> number of the kind: 1 Debugger, 2 Module, 3 ManualMap, 4 CodePatch, 5 Hook, 6 Preload
+//       ARGN2              --> flags: 1 signed, 2 in the client's folder, 64 development (Debug) build of the client
+//       LOCAL.Signed, LOCAL.ClientFolder, LOCAL.Development --> those flags as 0 or 1
+//       LOCAL.Detail       --> Debugger: how it was seen (IsDebuggerPresent, RemoteDebugger, DebugPort, DebugObject,
+//                              DebugFlags, HardwareBreakpoint, Traced, or the old anticheat's name for it)
+//                              Module: <category>\<file>, a library loaded into the client that is neither the
+//                              client's nor signed; category client, programfiles, appdata, temp, system or other
+//                              ManualMap: size of executable memory with a program header that no file backs
+//                              CodePatch: <section>+0x<offset>, a page of the client's own code changed after startup
+//                              Hook: <library>!<function> whose first bytes jump elsewhere (ws2_32!WSASend...)
+//                              Preload: libraries forced into the process (macOS, Linux)
+//                              Control characters, commas and quotes are replaced by '?'.
+//       LOCAL.Sha256       --> SHA-256 of the file (hex), empty when there is none
+//       LOCAL.Definite     --> 1 for CodePatch, ManualMap and Hook, and for Debugger unless it is a development build;
+//                              0 for Module and Preload (an overlay, antivirus or input software does this too)
+//     and the common variables and decisions of the tamper events (above f_onclient_packetmap). LOCAL.Disconnect=1
+//     closes the connection; the findings after it in the same packet are not read.
+//     Example:
+//       IF (<dARGN1> == 4) || (<dARGN1> == 5)
+//           // patched code or a hooked network function: out, and the account waits for a GM
+//           LOCAL.Disconnect=1
+//           LOCAL.BlockAccount=1
+//       ENDIF
+//     The return value is not used.
+// TR: 56TX. TX client'ının kendi süreci hakkında bildirdiği her bulgu için çağrılır (0xBF.0x273B, docs/ClientApi.md
+//     Bölüm 33): karakter listesinde raporunun hemen arkasından, sonra oyunda yeni bir bulgu çıkınca. Client hiçbir şeye
+//     karar vermez ve kendini kapatmaz: kararı script verir. Her bulgu log'a (uyarı) ve olay kaydına (cheat.integrity)
+//     da yazılır. Bir pakette en çok 16, bir bağlantıda en çok 64 bulgu okunur. Bulgular client'ın kendi beyanıdır:
+//     değiştirilmiş client susabilir, yani bulgu olmaması bir şeyi kanıtlamaz.
+//     Değişkenler:
+//       SRC, ARGO          --> client (hâlâ karakter listesinde olabilir, karakteri yok)
+//       ARGS               --> tür (LOCAL.Reason gibi): Debugger, Module, ManualMap, CodePatch, Hook, Preload, Unknown
+//       ARGN1              --> türün numarası: 1 Debugger, 2 Module, 3 ManualMap, 4 CodePatch, 5 Hook, 6 Preload
+//       ARGN2              --> bayraklar: 1 imzalı, 2 client'ın klasöründe, 64 client'ın geliştirme (Debug) derlemesi
+//       LOCAL.Signed, LOCAL.ClientFolder, LOCAL.Development --> o bayraklar, 0 ya da 1
+//       LOCAL.Detail       --> Debugger: nasıl görüldüğü (IsDebuggerPresent, RemoteDebugger, DebugPort, DebugObject,
+//                              DebugFlags, HardwareBreakpoint, Traced ya da eski anticheat'in verdiği ad)
+//                              Module: <kategori>\<dosya>, client'a yüklenmiş, client'ın olmayan ve imzasız kütüphane;
+//                              kategori client, programfiles, appdata, temp, system ya da other
+//                              ManualMap: arkasında dosya olmayan, program başlıklı çalıştırılabilir belleğin boyu
+//                              CodePatch: <bölüm>+0x<konum>, client'ın kendi kodunun açılıştan sonra değişen sayfası
+//                              Hook: ilk byte'ları başka yere atlayan <kütüphane>!<fonksiyon> (ws2_32!WSASend...)
+//                              Preload: sürece zorla yüklenen kütüphaneler (macOS, Linux)
+//                              Kontrol karakteri, virgül ve tırnak yerine '?'.
+//       LOCAL.Sha256       --> dosyanın SHA-256'sı (hex), yoksa boş
+//       LOCAL.Definite     --> CodePatch, ManualMap ve Hook'ta 1; Debugger'da geliştirme derlemesi değilse 1; Module ve
+//                              Preload'da 0 (overlay, antivirüs ya da fare ve klavye yazılımı da bunu yapar)
+//     ve kurcalama olaylarının ortak değişkenleri ve kararları (f_onclient_packetmap'in üstünde). LOCAL.Disconnect=1
+//     bağlantıyı keser; aynı paketteki sonraki bulgular okunmaz.
+//     Örnek:
+//       IF (<dARGN1> == 4) || (<dARGN1> == 5)
+//           // yamalı kod ya da kancalı ağ fonksiyonu: bağlantı kesilir, hesap bir GM'i bekler
+//           LOCAL.Disconnect=1
+//           LOCAL.BlockAccount=1
+//       ENDIF
 //     Dönüş değeri kullanılmaz.
 
 
