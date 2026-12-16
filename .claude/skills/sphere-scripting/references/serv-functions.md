@@ -1011,12 +1011,17 @@ EN: 56TX. Tamper event of the session encryption (SessionCrypt 1 or 2 in sphere.
     Variables:
       SRC, ARGO    --> client
       ARGS         --> reason (as LOCAL.Reason)
-      ARGN1, ARGN2 --> Garbage: first byte and length of the data; Unprocessed: number of bytes; otherwise 0
+      ARGN1, ARGN2 --> Garbage: first byte and length of the data; Unprocessed: number of bytes; HelloReplay: ARGN1
+                       seconds since the same handshake was first accepted; otherwise 0
       LOCAL.Text   --> the explanation written to the log (may be empty)
       LOCAL.Reason --> definite:
                          BadPublicKey  the key in the handshake is not a point on the curve (a made-up handshake)
+                         HelloReplay   a handshake the server already accepted was sent again: recorded from the
+                                       network and replayed (the TX client makes a new key for every connection).
+                                       The server doesn't answer it. Remembered for SessionCryptReplay minutes
+                                       (sphere.ini, default 1440; 0 turns it off)
                          BadTag        the record can't be verified: altered, reordered, replayed, or sealed by
-                                       someone who doesn't have the session keys (a replayed handshake ends here)
+                                       someone who doesn't have the session keys
                          BadLength     the record has an invalid length
                          Exhausted     the record counter ran out
                        not definite:
@@ -1033,13 +1038,17 @@ TR: 56TX. Oturum şifrelemesinin (sphere.ini'de SessionCrypt 1 ya da 2) kurcalam
     Değişkenler:
       SRC, ARGO    --> client
       ARGS         --> neden (LOCAL.Reason gibi)
-      ARGN1, ARGN2 --> Garbage: verinin ilk byte'ı ve uzunluğu; Unprocessed: byte sayısı; ötekilerde 0
+      ARGN1, ARGN2 --> Garbage: verinin ilk byte'ı ve uzunluğu; Unprocessed: byte sayısı; HelloReplay: ARGN1 aynı el
+                       sıkışmasının ilk kabulünden bu yana saniye; ötekilerde 0
       LOCAL.Text   --> log'a yazılan açıklama (boş olabilir)
       LOCAL.Reason --> kesin:
                          BadPublicKey  el sıkışmasındaki anahtar eğrinin üstünde değil (uydurma el sıkışması)
+                         HelloReplay   sunucunun daha önce kabul ettiği bir el sıkışması yeniden gönderildi: ağdan
+                                       kaydedilmiş (TX client'ı her bağlantıda yeni bir anahtar üretir). Sunucu cevap
+                                       vermez. SessionCryptReplay dakika boyunca hatırlanır (sphere.ini, varsayılan
+                                       1440; 0 kapatır)
                          BadTag        kayıt doğrulanamıyor: değiştirilmiş, sırası değişmiş, tekrar gönderilmiş ya da
-                                       oturumun anahtarları olmayan biri mühürlemiş (tekrar gönderilen el sıkışması
-                                       burada biter)
+                                       oturumun anahtarları olmayan biri mühürlemiş
                          BadLength     kaydın uzunluğu geçersiz
                          Exhausted     kayıt sayacı tükendi
                        kesin değil:
