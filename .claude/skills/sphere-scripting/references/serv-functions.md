@@ -1186,15 +1186,19 @@ EN: 56TX. Called for every finding the TX client reports about its own process (
                              Preload: libraries forced into the process (macOS, Linux)
                              Control characters, commas and quotes are replaced by '?'.
       LOCAL.Sha256       --> SHA-256 of the file (hex), empty when there is none
-      LOCAL.Definite     --> 1 for CodePatch, ManualMap and Hook, and for Debugger unless it is a development build;
-                             0 for Module and Preload (an overlay, antivirus or input software does this too)
+      LOCAL.Definite     --> 1 for CodePatch and ManualMap, and for Debugger unless it is a development build;
+                             0 for Module, Preload and Hook: overlays, antivirus and input software load libraries
+                             too, and proxy or ping tools (Proxifier, Sandboxie) hook the network functions
     and the common variables and decisions of the tamper events (above f_onclient_packetmap). LOCAL.Disconnect=1
     closes the connection; the findings after it in the same packet are not read.
     Example:
-      IF (<dARGN1> == 4) || (<dARGN1> == 5)
-          // patched code or a hooked network function: out, and the account waits for a GM
+      IF (<dARGN1> == 4)
+          // the client's own code was patched: out, and the account waits for a GM
           LOCAL.Disconnect=1
           LOCAL.BlockAccount=1
+      ELIF (<dARGN1> == 5)
+          // a hooked network function: a packet tool, or a proxy or ping tool. Only note it for the staff
+          SERV.LOG integrity: account <LOCAL.Account>, hook <LOCAL.Detail>, IP <LOCAL.IP>
       ENDIF
     The return value is not used.
 TR: 56TX. TX client'ının kendi süreci hakkında bildirdiği her bulgu için çağrılır (0xBF.0x273B, docs/ClientApi.md
@@ -1218,15 +1222,19 @@ TR: 56TX. TX client'ının kendi süreci hakkında bildirdiği her bulgu için �
                              Preload: sürece zorla yüklenen kütüphaneler (macOS, Linux)
                              Kontrol karakteri, virgül ve tırnak yerine '?'.
       LOCAL.Sha256       --> dosyanın SHA-256'sı (hex), yoksa boş
-      LOCAL.Definite     --> CodePatch, ManualMap ve Hook'ta 1; Debugger'da geliştirme derlemesi değilse 1; Module ve
-                             Preload'da 0 (overlay, antivirüs ya da fare ve klavye yazılımı da bunu yapar)
+      LOCAL.Definite     --> CodePatch ve ManualMap'te 1; Debugger'da geliştirme derlemesi değilse 1; Module, Preload
+                             ve Hook'ta 0: overlay, antivirüs, fare ve klavye yazılımı da kütüphane yükler, proxy ve
+                             ping araçları (Proxifier, Sandboxie) ağ fonksiyonlarına kanca atar
     ve kurcalama olaylarının ortak değişkenleri ve kararları (f_onclient_packetmap'in üstünde). LOCAL.Disconnect=1
     bağlantıyı keser; aynı paketteki sonraki bulgular okunmaz.
     Örnek:
-      IF (<dARGN1> == 4) || (<dARGN1> == 5)
-          // yamalı kod ya da kancalı ağ fonksiyonu: bağlantı kesilir, hesap bir GM'i bekler
+      IF (<dARGN1> == 4)
+          // client'ın kendi kodu yamalanmış: bağlantı kesilir, hesap bir GM'i bekler
           LOCAL.Disconnect=1
           LOCAL.BlockAccount=1
+      ELIF (<dARGN1> == 5)
+          // kancalı ağ fonksiyonu: paket aracı da olabilir, proxy ya da ping aracı da. Sadece staff için not
+          SERV.LOG integrity: account <LOCAL.Account>, hook <LOCAL.Detail>, IP <LOCAL.IP>
       ENDIF
     Dönüş değeri kullanılmaz.
 ```
