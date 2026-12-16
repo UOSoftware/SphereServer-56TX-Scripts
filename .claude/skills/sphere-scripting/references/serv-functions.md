@@ -909,6 +909,7 @@ EN: Every protection layer calls its own function when it refuses an attempt or 
     Decisions (set them in the function; the return value is not used):
       LOCAL.BlockIP=<seconds> --> block the IP address on the game ports, like SERV.BLOCKIP (f_onserver_blockip is
                                   called). The ClassicUO Web proxy is never blocked. The API is not affected.
+                                  Mobile and shared (CGNAT) addresses serve many players at once: keep it short.
       LOCAL.BlockAccount=1    --> block the account, like ACCOUNT <name> BLOCK 1 (f_onaccount_block is called)
       LOCAL.Disconnect=1      --> close the connection. Most events close it anyway; it matters where the connection
                                   goes on: integrity findings, LoginChain=1, a client without a report. No effect in
@@ -945,7 +946,8 @@ TR: Her koruma katmanı bir denemeyi reddedince ya da kurcalama görünce kendi 
       LOCAL.Since     --> sayılan ilk denemesinden beri saniye
     Kararlar (fonksiyonda yazılır; dönüş değeri kullanılmaz):
       LOCAL.BlockIP=<saniye> --> IP adresini oyun portlarında engeller, SERV.BLOCKIP gibi (f_onserver_blockip
-                                 çağrılır). ClassicUO Web'in proxy'si hiç engellenmez. API etkilenmez.
+                                 çağrılır). ClassicUO Web'in proxy'si hiç engellenmez. API etkilenmez. Mobil ve
+                                 paylaşılan (CGNAT) adresleri aynı anda çok oyuncu kullanır: süre kısa tutulur.
       LOCAL.BlockAccount=1   --> hesabı engeller, ACCOUNT <ad> BLOCK 1 gibi (f_onaccount_block çağrılır)
       LOCAL.Disconnect=1     --> bağlantıyı keser. Olayların çoğu zaten keser; bağlantının sürdüğü yerde işe yarar:
                                  bütünlük bulguları, LoginChain=1, raporsuz client. f_onclient_build'de etkisi yok
