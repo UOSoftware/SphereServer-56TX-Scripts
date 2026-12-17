@@ -85,6 +85,7 @@ f_onclient_charlistgate
 f_onclient_build
 f_onclient_integrity
 f_onclient_heartbeat
+f_onclient_input
 f_onclient_account_create
 f_onclient_report
 
@@ -897,7 +898,7 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 
 
 //****************************************************************************
-// 56TX: tamper events / kurcalama olayları (docs/ClientApi.md 33, 34)
+// 56TX: tamper events / kurcalama olayları (docs/ClientApi.md 33, 34, 35)
 //****************************************************************************
 // EN: Every protection layer calls its own function when it refuses an attempt or sees tampering:
 //       f_onclient_packetmap     packet map (PacketMap)
@@ -907,9 +908,11 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //       f_onclient_build         build proof (API: launch notice, account and profile requests)
 //       f_onclient_integrity     the TX client's findings about its own process: debugger, injection, patched code
 //       f_onclient_heartbeat     the heartbeat of the integrity scan: a silenced or stalled scan, a wrong native proof
+//       f_onclient_input         input of another program in the TX client (SendInput, PostMessage, remote desktop):
+//                                the script lets it pass or stops it
 //     The server blocks nobody by itself. It writes its log line as before, counts the attempt for the IP address
 //     (for TamperMemory minutes, sphere.ini; default one day) and calls the function: the script decides.
-//     Variables common to the seven functions:
+//     Variables common to the eight functions:
 //       LOCAL.Reason    --> what happened (the names are listed at each function)
 //       LOCAL.IP        --> IP address
 //       LOCAL.Account   --> account name (empty while it is not known)
@@ -926,9 +929,9 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //                                   Mobile and shared (CGNAT) addresses serve many players at once: keep it short.
 //       LOCAL.BlockAccount=1    --> block the account, like ACCOUNT <name> BLOCK 1 (f_onaccount_block is called)
 //       LOCAL.Disconnect=1      --> close the connection. Most events close it anyway; it matters where the connection
-//                                   goes on: integrity findings, heartbeat events, LoginChain=1, a client without a
-//                                   report. No effect in
-//                                   f_onclient_build (an API request has no game connection).
+//                                   goes on: integrity findings, heartbeat events, input questions, LoginChain=1, a
+//                                   client without a report. No effect in f_onclient_build (an API request has no game
+//                                   connection).
 //     Honest players produce the reasons that are not definite, and one reason again and again; someone probing the
 //     protocol produces definite ones and many different ones in a short time. Watch the log for a few days before
 //     blocking on a rule. Examples (as they would be written in a function):
@@ -947,9 +950,11 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //       f_onclient_build         derleme kanıtı (API: açılış bildirimi, hesap ve profil istekleri)
 //       f_onclient_integrity     TX client'ının kendi süreci hakkındaki bulguları: debugger, enjeksiyon, yamalı kod
 //       f_onclient_heartbeat     bütünlük taramasının kalp atışı: susturulan ya da duran tarama, tutmayan native kanıt
+//       f_onclient_input         TX client'ında başka bir programın girdisi (SendInput, PostMessage, uzak masaüstü):
+//                                script geçirir ya da durdurur
 //     Sunucu kendiliğinden kimseyi engellemez. Log satırını eskisi gibi yazar, denemeyi IP adresi için sayar
 //     (sphere.ini'deki TamperMemory dakika boyunca; varsayılan bir gün) ve fonksiyonu çağırır: kararı script verir.
-//     Yedi fonksiyonun ortak değişkenleri:
+//     Sekiz fonksiyonun ortak değişkenleri:
 //       LOCAL.Reason    --> ne olduğu (adlar her fonksiyonda yazılı)
 //       LOCAL.IP        --> IP adresi
 //       LOCAL.Account   --> hesap adı (henüz bilinmiyorsa boş)
@@ -966,9 +971,8 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //                                  paylaşılan (CGNAT) adresleri aynı anda çok oyuncu kullanır: süre kısa tutulur.
 //       LOCAL.BlockAccount=1   --> hesabı engeller, ACCOUNT <ad> BLOCK 1 gibi (f_onaccount_block çağrılır)
 //       LOCAL.Disconnect=1     --> bağlantıyı keser. Olayların çoğu zaten keser; bağlantının sürdüğü yerde işe yarar:
-//                                  bütünlük bulguları, kalp atışı olayları, LoginChain=1, raporsuz client.
-//                                  f_onclient_build'de etkisi yok
-//                                  (API isteğinin oyun bağlantısı yok).
+//                                  bütünlük bulguları, kalp atışı olayları, girdi soruları, LoginChain=1, raporsuz
+//                                  client. f_onclient_build'de etkisi yok (API isteğinin oyun bağlantısı yok).
 //     Dürüst oyuncu kesin olmayan nedenleri üretir ve hep aynı nedeni; protokolü kurcalayan kesin olanları ve kısa
 //     sürede birbirinden farklı çok nedeni. Bir kurala göre engellemeden önce log'u birkaç gün izleyin. Örnekler
 //     (fonksiyonun içine yazılacağı gibi):
@@ -1433,6 +1437,100 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //       ELIF (STRCMP(<ARGS>,Silent) == 0)
 //           // client oynamayı sürdürürken kalp atışı kesildi: staff için not
 //           SERV.LOG heartbeat: account <LOCAL.Account>, silent for <dLOCAL.Seconds> seconds, IP <LOCAL.IP>
+//       ENDIF
+//     Dönüş değeri kullanılmaz.
+
+
+[FUNCTION f_onclient_input]
+// EN: 56TX. The TX client tells real keys and clicks from those of another program (SendInput, PostMessage, remote
+//     desktop, a virtual device) and asks the server what to do with them (0xBF.0x273D, docs/ClientApi.md section 35;
+//     sphereClient.ini: [INPUT]). It can't ask on every key: it asks once per kind on a connection, the first time it
+//     sees that kind in the game. The answer goes back after this function (also when the function is not defined,
+//     with the default) and holds for that kind for the rest of the connection: the input of a kind that does not
+//     pass does not reach the game. Each question is also written to the log (a warning) and the audit record
+//     (cheat.input). At most 16 questions on a connection.
+//     Holding a key down is not asked here: whether a held key repeats its macro is set in sphereClient.ini ([INPUT]
+//     KeyRepeat, KeyRepeatDelay).
+//     Variables:
+//       SRC, ARGO          --> client (may still be on the character list, with no character)
+//       ARGS               --> kind (as LOCAL.Reason):
+//                              Keyboard: a raw keyboard record with no device (SendInput)
+//                              Mouse: a raw mouse record with no device (not a touchpad)
+//                              Posted: a window message with no raw record (PostMessage)
+//                              Sent: SendMessage from another thread
+//                              Remote: a known remote desktop program (LOCAL.Detail is its name: rustdesk)
+//                              Rdp: the virtual device of Windows Remote Desktop
+//                              Virtual: a virtual HID device
+//                              Unknown: a kind of a newer client that the server does not know
+//       ARGN1              --> number of the kind: 1 Keyboard, 2 Mouse, 3 Posted, 4 Sent, 5 Remote, 6 Rdp, 7 Virtual
+//       LOCAL.Detail       --> Keyboard and Mouse: extra information with an unknown signature (extra=0x<hex>);
+//                              Posted: key, button or wheel; Remote: the name of the tool; may be empty for the others.
+//                              A control character, a comma or a quote is written as '?'.
+//       LOCAL.Allow        --> the decision: 1 passes, 0 does not. Starts as the opposite of BlockInjected in
+//                              sphereClient.ini [INPUT] (1 while the client routes of the API are closed)
+//       LOCAL.Definite     --> always 0: honest players produce every kind (on-screen keyboard, dictation, clipboard
+//                              history, key assignments of a mouse's software, remote desktop)
+//     and the common variables and decisions of the tamper events (above f_onclient_packetmap); LOCAL.Count is the
+//     number of input questions of this IP address. LOCAL.Disconnect=1 closes the connection and no answer is sent.
+//     A decision that differs from the default is written to the log.
+//     Input made by a kernel driver or by the memory of a keyboard or mouse looks like that of the real device, and a
+//     modified client never asks. Watch the log for a few days before writing a rule; let the players who need it pass
+//     with a tag on their account.
+//     Example (an account with TAG.InputFree=1, set with ACCOUNT <name> TAG.InputFree 1, passes every kind; for the
+//     others the programs that type or click for the player are stopped and remote desktop passes):
+//       IF (<SERV.ACCOUNT.<LOCAL.Account>.TAG0.InputFree>)
+//           LOCAL.Allow=1
+//       ELIF (<dARGN1> >= 1) && (<dARGN1> <= 4)
+//           // Keyboard, Mouse, Posted, Sent: a macro tool, a bot or an auto clicker
+//           LOCAL.Allow=0
+//       ELIF (<dARGN1> == 5) || (<dARGN1> == 6)
+//           // Remote, Rdp: the player plays over remote desktop
+//           LOCAL.Allow=1
+//       ENDIF
+//     The return value is not used.
+// TR: 56TX. TX client'ı gerçek tuş ve tıkı başka bir programınkinden (SendInput, PostMessage, uzak masaüstü, sanal
+//     cihaz) ayırır ve onlarla ne yapacağını sunucuya sorar (0xBF.0x273D, docs/ClientApi.md Bölüm 35; sphereClient.ini:
+//     [INPUT]). Her tuşta soramaz: bir bağlantıda her türü bir kez, oyunda o türü ilk gördüğünde sorar. Cevap bu
+//     fonksiyondan sonra gider (fonksiyon tanımlı değilse de, varsayılanla) ve o tür için bağlantının sonuna kadar
+//     geçerlidir: geçmeyen türün girdisi oyuna ulaşmaz. Her soru log'a (uyarı) ve olay kaydına (cheat.input) da yazılır.
+//     Bir bağlantıda en çok 16 soru.
+//     Basılı tutulan tuş burada sorulmaz: basılı tuşun makrosunu tekrarlayıp tekrarlamayacağı sphereClient.ini'de
+//     ([INPUT] KeyRepeat, KeyRepeatDelay).
+//     Değişkenler:
+//       SRC, ARGO          --> client (hâlâ karakter listesinde olabilir, karakteri yok)
+//       ARGS               --> tür (LOCAL.Reason gibi):
+//                              Keyboard: cihazsız ham klavye kaydı (SendInput)
+//                              Mouse: cihazsız ham fare kaydı (touchpad değil)
+//                              Posted: ham kaydı olmayan pencere mesajı (PostMessage)
+//                              Sent: başka thread'den SendMessage
+//                              Remote: bilinen bir uzak masaüstü programı (LOCAL.Detail adı: rustdesk)
+//                              Rdp: Windows Uzak Masaüstü'nün sanal cihazı
+//                              Virtual: sanal HID cihazı
+//                              Unknown: sunucunun bilmediği, yeni bir client'ın türü
+//       ARGN1              --> türün numarası: 1 Keyboard, 2 Mouse, 3 Posted, 4 Sent, 5 Remote, 6 Rdp, 7 Virtual
+//       LOCAL.Detail       --> Keyboard ve Mouse: imzası bilinmeyen ek bilgi (extra=0x<hex>); Posted: key, button ya da
+//                              wheel; Remote: aracın adı; ötekilerde boş olabilir. Kontrol karakteri, virgül ve tırnak
+//                              yerine '?'.
+//       LOCAL.Allow        --> karar: 1 geçer, 0 geçmez. Başlangıçta sphereClient.ini'deki [INPUT] BlockInjected'ın
+//                              tersi (API'nin client uçları kapalıyken 1)
+//       LOCAL.Definite     --> hep 0: dürüst oyuncu her türü üretir (ekran klavyesi, dikte, pano geçmişi, farenin
+//                              yazılımındaki tuş atamaları, uzak masaüstü)
+//     ve kurcalama olaylarının ortak değişkenleri ve kararları (f_onclient_packetmap'in üstünde); LOCAL.Count bu IP
+//     adresinin girdi soruları. LOCAL.Disconnect=1 bağlantıyı keser, cevap gitmez. Varsayılandan farklı karar log'a
+//     yazılır.
+//     Çekirdek sürücüsünün ya da klavyenin, farenin kendi belleğinin ürettiği girdi gerçek cihazınki gibi görünür;
+//     değiştirilmiş client hiç sormaz. Kural yazmadan önce log'u birkaç gün izleyin; ihtiyacı olan oyuncuyu hesabındaki
+//     bir etiketle geçirin.
+//     Örnek (TAG.InputFree=1 olan hesap, ACCOUNT <ad> TAG.InputFree 1 ile yazılır, her türü geçirir; ötekilerde oyuncu
+//     yerine yazan ya da tıklayan programlar durur, uzak masaüstü geçer):
+//       IF (<SERV.ACCOUNT.<LOCAL.Account>.TAG0.InputFree>)
+//           LOCAL.Allow=1
+//       ELIF (<dARGN1> >= 1) && (<dARGN1> <= 4)
+//           // Keyboard, Mouse, Posted, Sent: makro programı, bot ya da otomatik tıklayıcı
+//           LOCAL.Allow=0
+//       ELIF (<dARGN1> == 5) || (<dARGN1> == 6)
+//           // Remote, Rdp: oyuncu uzak masaüstünden oynuyor
+//           LOCAL.Allow=1
 //       ENDIF
 //     Dönüş değeri kullanılmaz.
 
