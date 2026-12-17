@@ -1220,7 +1220,10 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //                              sent; weak on its own). Blocked programs (the client's defaults and [BLOCKEDPROGRAM];
 //                              before TX plan 4.34 the client disconnected by itself): BlockedProgram:<exe> a process
 //                              that matches a rule runs (the rule's file name), BlockedWindow:<title> a visible window
-//                              matches a rule's title (the rule's title, not the window's)
+//                              matches a rule's title (the rule's title, not the window's). Speed hack (TX plan 4.35;
+//                              before it the client warned at 2 and disconnected at 5): SpeedHack:2 and SpeedHack:5
+//                              the game clock ran faster than the kernel clock in that many 3 second windows; sent
+//                              again on every new game connection
 //                              Control characters, commas and quotes are replaced by '?'.
 //       LOCAL.Sha256       --> SHA-256 of the file (hex), empty when there is none
 //       LOCAL.Definite     --> 1 for CodePatch and ManualMap, and for Debugger unless it is a development build;
@@ -1283,7 +1286,9 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //                              [BLOCKEDPROGRAM]; TX planı 4.34'ten önce client bağlantıyı kendisi keserdi):
 //                              BlockedProgram:<exe> bir kurala uyan süreç çalışıyor (kuralın dosya adı),
 //                              BlockedWindow:<başlık> bir kuralın başlığına uyan görünür pencere (kuralın başlığı,
-//                              pencereninki değil)
+//                              pencereninki değil). Hız hilesi (TX planı 4.35; önce client 2'de uyarır, 5'te
+//                              bağlantıyı keserdi): SpeedHack:2 ve SpeedHack:5 oyunun saati o kadar 3 saniyelik
+//                              pencerede çekirdeğin saatinden hızlı gitti; her yeni oyun bağlantısında yeniden gelir
 //                              Kontrol karakteri, virgül ve tırnak yerine '?'.
 //       LOCAL.Sha256       --> dosyanın SHA-256'sı (hex), yoksa boş
 //       LOCAL.Definite     --> CodePatch ve ManualMap'te 1; Debugger'da geliştirme derlemesi değilse 1; Module,
