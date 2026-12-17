@@ -911,7 +911,7 @@ EN: Every protection layer calls its own function when it refuses an attempt or 
       LOCAL.Total     --> its attempts in all layers
       LOCAL.Definites --> those of them that are definite
       LOCAL.Since     --> seconds since its first counted attempt
-    Decisions (set them in the function; the return value is not used):
+    Decisions (set them in the function):
       LOCAL.BlockIP=<seconds> --> block the IP address on the game ports, like SERV.BLOCKIP (f_onserver_blockip is
                                   called). The ClassicUO Web proxy is never blocked. The API is not affected.
                                   Mobile and shared (CGNAT) addresses serve many players at once: keep it short.
@@ -920,6 +920,9 @@ EN: Every protection layer calls its own function when it refuses an attempt or 
                                   goes on: integrity findings, heartbeat events, input questions, LoginChain=1, a
                                   client without a report. No effect in f_onclient_build (an API request has no game
                                   connection).
+      RETURN 1                --> the same as LOCAL.Disconnect=1 (17-12-2026; older servers ignore it), like the
+                                  "RETURN 1 refuses" of the other client functions. The function ends there: set
+                                  LOCAL.BlockIP and LOCAL.BlockAccount before it. No other return value is used.
     Honest players produce the reasons that are not definite, and one reason again and again; someone probing the
     protocol produces definite ones and many different ones in a short time. Watch the log for a few days before
     blocking on a rule. Examples (as they would be written in a function):
@@ -953,7 +956,7 @@ TR: Her koruma katmanı bir denemeyi reddedince ya da kurcalama görünce kendi 
       LOCAL.Total     --> bütün katmanlardaki denemeleri
       LOCAL.Definites --> onlardan kesin olanlar
       LOCAL.Since     --> sayılan ilk denemesinden beri saniye
-    Kararlar (fonksiyonda yazılır; dönüş değeri kullanılmaz):
+    Kararlar (fonksiyonda yazılır):
       LOCAL.BlockIP=<saniye> --> IP adresini oyun portlarında engeller, SERV.BLOCKIP gibi (f_onserver_blockip
                                  çağrılır). ClassicUO Web'in proxy'si hiç engellenmez. API etkilenmez. Mobil ve
                                  paylaşılan (CGNAT) adresleri aynı anda çok oyuncu kullanır: süre kısa tutulur.
@@ -961,6 +964,9 @@ TR: Her koruma katmanı bir denemeyi reddedince ya da kurcalama görünce kendi 
       LOCAL.Disconnect=1     --> bağlantıyı keser. Olayların çoğu zaten keser; bağlantının sürdüğü yerde işe yarar:
                                  bütünlük bulguları, kalp atışı olayları, girdi soruları, LoginChain=1, raporsuz
                                  client. f_onclient_build'de etkisi yok (API isteğinin oyun bağlantısı yok).
+      RETURN 1               --> LOCAL.Disconnect=1 ile aynı (17-12-2026; eski sunucu yok sayar), öteki client
+                                 fonksiyonlarının "RETURN 1 reddeder"i gibi. Fonksiyon orada biter: LOCAL.BlockIP ve
+                                 LOCAL.BlockAccount ondan önce yazılır. Başka dönüş değeri kullanılmaz.
     Dürüst oyuncu kesin olmayan nedenleri üretir ve hep aynı nedeni; protokolü kurcalayan kesin olanları ve kısa
     sürede birbirinden farklı çok nedeni. Bir kurala göre engellemeden önce log'u birkaç gün izleyin. Örnekler
     (fonksiyonun içine yazılacağı gibi):
@@ -990,7 +996,6 @@ EN: 56TX. Called when a packet-mapped connection (PacketMap 1 or 2 in sphere.ini
       LOCAL.IP      --> IP address
       LOCAL.Account --> account name (empty before the login packet)
     and the other common variables and decisions of the tamper events (above).
-    The return value is not used.
 TR: 56TX. Paket haritalı bağlantı (sphere.ini'de PacketMap 1 ya da 2, SessionCrypt sürüm 3, docs/ClientApi.md Bölüm
     29) haritayı bilmeyen bir gönderici yüzünden kesilirken çağrılır. Bağlantı her durumda kesilir: akışın devamı
     okunamaz. Haritayı bilen bir client'ın gönderdiği paketin uzunluğu tutmazsa bu değil f_onclient_badpacket çağrılır.
@@ -1004,7 +1009,6 @@ TR: 56TX. Paket haritalı bağlantı (sphere.ini'de PacketMap 1 ya da 2, Session
       LOCAL.IP      --> IP adresi
       LOCAL.Account --> hesap adı (giriş paketinden önce boş)
     ve kurcalama olaylarının öteki ortak değişkenleri ve kararları (yukarıda).
-    Dönüş değeri kullanılmaz.
 ```
 
 ## f_onclient_sessioncrypt
@@ -1036,7 +1040,6 @@ EN: 56TX. Tamper event of the session encryption (SessionCrypt 1 or 2 in sphere.
                                          program; it gets login error 21)
                          Garbage         SessionCrypt=2 and a few bytes that are no handshake (a scanner, a probe)
     and the common variables and decisions of the tamper events (above f_onclient_packetmap).
-    The return value is not used.
 TR: 56TX. Oturum şifrelemesinin (sphere.ini'de SessionCrypt 1 ya da 2) kurcalama olayı: reddedilen el sıkışması,
     açılamayan kayıt ya da (SessionCrypt=2) oturum şifrelemesiz client. Bağlantı kesilir.
     Değişkenler:
@@ -1063,7 +1066,6 @@ TR: 56TX. Oturum şifrelemesinin (sphere.ini'de SessionCrypt 1 ya da 2) kurcalam
                                          giriş hatası 21 alır)
                          Garbage         SessionCrypt=2 ve el sıkışması olmayan birkaç byte (tarayıcı, deneme)
     ve kurcalama olaylarının ortak değişkenleri ve kararları (f_onclient_packetmap'in üstünde).
-    Dönüş değeri kullanılmaz.
 ```
 
 ## f_onclient_loginchain
@@ -1086,8 +1088,7 @@ EN: 56TX. Tamper event of the login chain (LoginChain 1 or 2 in sphere.ini, docs
                         Expired, Future (clock), IpDiffers (LoginChainIp=2), NoTransfer, TransferLaunch,
                         NoTransferProof
     and the common variables and decisions of the tamper events (above f_onclient_packetmap). With LoginChain=1
-    LOCAL.Disconnect=1 refuses the login.
-    The return value is not used.
+    LOCAL.Disconnect=1 or RETURN 1 refuses the login.
 TR: 56TX. Giriş zincirinin (sphere.ini'de LoginChain 1 ya da 2, docs/ClientApi.md Bölüm 14.8) kurcalama olayı:
     zincirin bir adımı kanıtlanmadı ya da kanıt kaydının kendisi yanlış. LOGINCHAINEXEMPT'li hesaplar bildirilmez.
     Değişkenler:
@@ -1104,8 +1105,7 @@ TR: 56TX. Giriş zincirinin (sphere.ini'de LoginChain 1 ya da 2, docs/ClientApi.
                         BadVersion, BadToken (açılış jetonu açılmıyor: sunucunun anahtarı değişti), Expired, Future
                         (saat), IpDiffers (LoginChainIp=2), NoTransfer, TransferLaunch, NoTransferProof
     ve kurcalama olaylarının ortak değişkenleri ve kararları (f_onclient_packetmap'in üstünde). LoginChain=1'de
-    LOCAL.Disconnect=1 girişi reddeder.
-    Dönüş değeri kullanılmaz.
+    LOCAL.Disconnect=1 ya da RETURN 1 girişi reddeder.
 ```
 
 ## f_onclient_charlistgate
@@ -1135,7 +1135,6 @@ EN: 56TX. Tamper event of the character list checks (docs/ClientApi.md section 1
           // a copied device token: the code was asked anyway. Note it for the staff
           SERV.LOG device token: account <LOCAL.Account>, device <LOCAL.Device>, IP <LOCAL.IP>
       ENDIF
-    The return value is not used.
 TR: 56TX. Karakter listesinin denetimlerinin (docs/ClientApi.md Bölüm 19) kurcalama olayı: client'ın raporu, pin ve
     karakter listesindeki iki adımlı kod.
     Değişkenler:
@@ -1159,7 +1158,6 @@ TR: 56TX. Karakter listesinin denetimlerinin (docs/ClientApi.md Bölüm 19) kurc
           // kopyalanmış cihaz jetonu: kod yine soruldu. Ekibe not düşülür
           SERV.LOG device token: account <LOCAL.Account>, device <LOCAL.Device>, IP <LOCAL.IP>
       ENDIF
-    Dönüş değeri kullanılmaz.
 ```
 
 ## f_onclient_build
@@ -1179,9 +1177,8 @@ EN: 56TX. Tamper event of the build proof (ClientBuild 1 or 2 in sphereApi.ini, 
       LOCAL.Reason  --> definite: BadProof (the proof does not match the build's key), Malformed
                         not definite: Missing (no proof: not the TX client, or a Debug build), Unknown (a build the
                         server does not know yet), Expired (an old build: the player has not updated), Disabled
-    and the common variables and decisions of the tamper events (above f_onclient_packetmap). LOCAL.Disconnect has
-    no effect; LOCAL.BlockIP blocks the address on the game ports, not on the API.
-    The return value is not used.
+    and the common variables and decisions of the tamper events (above f_onclient_packetmap). LOCAL.Disconnect and
+    RETURN 1 have no effect; LOCAL.BlockIP blocks the address on the game ports, not on the API.
 TR: 56TX. Derleme kanıtının (sphereApi.ini'de ClientBuild 1 ya da 2, docs/ClientApi.md Bölüm 20) kurcalama olayı:
     API'ye client'ın derlemesinin geçerli kanıtı olmadan açılış bildirimi, hesap isteği ya da profil isteği geldi.
     Client yok: fonksiyon sunucunun üzerinde, istekten bir an sonra çalışır.
@@ -1197,8 +1194,7 @@ TR: 56TX. Derleme kanıtının (sphereApi.ini'de ClientBuild 1 ya da 2, docs/Cli
                         kesin değil: Missing (kanıt yok: TX client'ı değil ya da Debug derlemesi), Unknown (sunucunun
                         henüz tanımadığı derleme), Expired (eski derleme: oyuncu güncellememiş), Disabled
     ve kurcalama olaylarının ortak değişkenleri ve kararları (f_onclient_packetmap'in üstünde). LOCAL.Disconnect'in
-    etkisi yok; LOCAL.BlockIP adresi oyun portlarında engeller, API'de değil.
-    Dönüş değeri kullanılmaz.
+    ve RETURN 1'in etkisi yok; LOCAL.BlockIP adresi oyun portlarında engeller, API'de değil.
 ```
 
 ## f_onclient_integrity
@@ -1259,21 +1255,20 @@ EN: 56TX. Called for every finding the TX client reports about its own process (
                              software load libraries too, proxy or ping tools (Proxifier, Sandboxie) hook the network
                              functions, antivirus hooks the system functions, and test signing or a kernel debugger
                              is also on at a driver developer's machine
-    and the common variables and decisions of the tamper events (above f_onclient_packetmap). LOCAL.Disconnect=1
-    closes the connection; the findings after it in the same packet are not read.
+    and the common variables and decisions of the tamper events (above f_onclient_packetmap). RETURN 1 (or
+    LOCAL.Disconnect=1) closes the connection; the findings after it in the same packet are not read.
     Example:
       IF (<dARGN1> == 4)
-          // the client's own code was patched: out, and the account waits for a GM
-          LOCAL.Disconnect=1
+          // the client's own code was patched: out, and the account waits for a GM (set before RETURN 1)
           LOCAL.BlockAccount=1
+          RETURN 1
       ELIF (<dARGN1> == 5)
           // a hooked network function: a packet tool, or a proxy or ping tool. Only note it for the staff
           SERV.LOG integrity: account <LOCAL.Account>, hook <LOCAL.Detail>, IP <LOCAL.IP>
       ELIF (<dARGN1> == 7) && (STRMATCH(CheatEngine:Module:*,<LOCAL.Detail>))
           // Cheat Engine inside the client (its speed hack): out, as the client itself did before
-          LOCAL.Disconnect=1
+          RETURN 1
       ENDIF
-    The return value is not used.
 TR: 56TX. TX client'ının kendi süreci hakkında bildirdiği her bulgu için çağrılır (0xBF.0x273B, docs/ClientApi.md
     Bölüm 33): karakter listesinde raporunun hemen arkasından, sonra oyunda yeni bir bulgu çıkınca. Client hiçbir şeye
     karar vermez ve kendini kapatmaz: kararı script verir. Her bulgu log'a (uyarı) ve olay kaydına (cheat.integrity)
@@ -1330,21 +1325,20 @@ TR: 56TX. TX client'ının kendi süreci hakkında bildirdiği her bulgu için �
                              da kütüphane yükler, proxy ve ping araçları (Proxifier, Sandboxie) ağ fonksiyonlarına,
                              antivirüs sistem fonksiyonlarına kanca atar, test imzası ve çekirdek debugger'ı sürücü
                              geliştirenin makinesinde de açıktır
-    ve kurcalama olaylarının ortak değişkenleri ve kararları (f_onclient_packetmap'in üstünde). LOCAL.Disconnect=1
-    bağlantıyı keser; aynı paketteki sonraki bulgular okunmaz.
+    ve kurcalama olaylarının ortak değişkenleri ve kararları (f_onclient_packetmap'in üstünde). RETURN 1 (ya da
+    LOCAL.Disconnect=1) bağlantıyı keser; aynı paketteki sonraki bulgular okunmaz.
     Örnek:
       IF (<dARGN1> == 4)
-          // client'ın kendi kodu yamalanmış: bağlantı kesilir, hesap bir GM'i bekler
-          LOCAL.Disconnect=1
+          // client'ın kendi kodu yamalanmış: bağlantı kesilir, hesap bir GM'i bekler (RETURN 1'den önce yazılır)
           LOCAL.BlockAccount=1
+          RETURN 1
       ELIF (<dARGN1> == 5)
           // kancalı ağ fonksiyonu: paket aracı da olabilir, proxy ya da ping aracı da. Sadece staff için not
           SERV.LOG integrity: account <LOCAL.Account>, hook <LOCAL.Detail>, IP <LOCAL.IP>
       ELIF (<dARGN1> == 7) && (STRMATCH(CheatEngine:Module:*,<LOCAL.Detail>))
           // Cheat Engine client'ın içinde (hız hilesi): client'ın eskiden kendisi yaptığı gibi bağlantı kesilir
-          LOCAL.Disconnect=1
+          RETURN 1
       ENDIF
-    Dönüş değeri kullanılmaz.
 ```
 
 ## f_onclient_heartbeat
@@ -1385,22 +1379,21 @@ EN: 56TX. The heartbeat of the TX client's integrity scan (0xBF.0x273C, docs/Cli
       LOCAL.NativeMismatch --> 1: the client reported that its native library does not belong to its build
       LOCAL.Definite     --> 1 for Regressed and BadAttest, 0 for the others
     and the common variables and decisions of the tamper events (above f_onclient_packetmap); LOCAL.Count is the
-    number of heartbeat events of this IP address. LOCAL.Disconnect=1 closes the connection.
+    number of heartbeat events of this IP address. RETURN 1 (or LOCAL.Disconnect=1) closes the connection.
     The heartbeat shows that the scan runs, not that it finds everything: a client modified deeply enough can keep
     the counter going. The native proof shows that the library of the client's own build answers, not what that
     library measured. Watch the log before writing a rule.
     Example:
       IF (STRCMP(<ARGS>,Regressed) == 0)
           // the scan counter went back: a faked heartbeat
-          LOCAL.Disconnect=1
+          RETURN 1
       ELIF (STRCMP(<ARGS>,BadAttest) == 0)
           // the native proof is wrong: the heartbeat was not made with the library of the client's build
-          LOCAL.Disconnect=1
+          RETURN 1
       ELIF (STRCMP(<ARGS>,Silent) == 0)
           // the heartbeat stopped while the client goes on playing: note it for the staff
           SERV.LOG heartbeat: account <LOCAL.Account>, silent for <dLOCAL.Seconds> seconds, IP <LOCAL.IP>
       ENDIF
-    The return value is not used.
 TR: 56TX. TX client'ının bütünlük taramasının kalp atışı (0xBF.0x273C, docs/ClientApi.md Bölüm 34; sphere.ini:
     IntegrityHeartbeat, IntegrityHeartbeatTimeout, IntegrityAttest). Client taramasının sayacını bulgu yokken de
     gönderir: ilki karakter listesinde, sonra dakikada bir, öteki paketleriyle aynı thread'den. Kalp atışı kesilir,
@@ -1436,22 +1429,21 @@ TR: 56TX. TX client'ının bütünlük taramasının kalp atışı (0xBF.0x273C,
       LOCAL.NativeMismatch --> 1: client native kütüphanesinin kendi derlemesine ait olmadığını bildirdi
       LOCAL.Definite     --> Regressed ve BadAttest'te 1, ötekilerde 0
     ve kurcalama olaylarının ortak değişkenleri ve kararları (f_onclient_packetmap'in üstünde); LOCAL.Count bu IP
-    adresinin kalp atışı olaylarının sayısı. LOCAL.Disconnect=1 bağlantıyı keser.
+    adresinin kalp atışı olaylarının sayısı. RETURN 1 (ya da LOCAL.Disconnect=1) bağlantıyı keser.
     Kalp atışı taramanın çalıştığını gösterir, her şeyi bulduğunu değil: yeterince derin değiştirilmiş client sayacı
     çalışır bırakabilir. Native kanıt client'ın kendi derlemesinin kütüphanesinin cevap verdiğini gösterir, o
     kütüphanenin ne ölçtüğünü değil. Kural yazmadan önce log'u izleyin.
     Örnek:
       IF (STRCMP(<ARGS>,Regressed) == 0)
           // tarama sayacı geri gitti: taklit edilmiş kalp atışı
-          LOCAL.Disconnect=1
+          RETURN 1
       ELIF (STRCMP(<ARGS>,BadAttest) == 0)
           // native kanıt tutmuyor: kalp atışı client'ın derlemesinin kütüphanesiyle yapılmamış
-          LOCAL.Disconnect=1
+          RETURN 1
       ELIF (STRCMP(<ARGS>,Silent) == 0)
           // client oynamayı sürdürürken kalp atışı kesildi: staff için not
           SERV.LOG heartbeat: account <LOCAL.Account>, silent for <dLOCAL.Seconds> seconds, IP <LOCAL.IP>
       ENDIF
-    Dönüş değeri kullanılmaz.
 ```
 
 ## f_onclient_input
@@ -1486,7 +1478,8 @@ EN: 56TX. The TX client tells real keys and clicks from those of another program
       LOCAL.Definite     --> always 0: honest players produce every kind (on-screen keyboard, dictation, clipboard
                              history, key assignments of a mouse's software, remote desktop)
     and the common variables and decisions of the tamper events (above f_onclient_packetmap); LOCAL.Count is the
-    number of input questions of this IP address. LOCAL.Disconnect=1 closes the connection and no answer is sent.
+    number of input questions of this IP address. RETURN 1 (or LOCAL.Disconnect=1) closes the connection and no
+    answer is sent: RETURN 1 does not mean "pass", LOCAL.Allow does.
     A decision that differs from the default is written to the log.
     Input made by a kernel driver or by the memory of a keyboard or mouse looks like that of the real device, and a
     modified client never asks. Watch the log for a few days before writing a rule; let the players who need it pass
@@ -1502,7 +1495,6 @@ EN: 56TX. The TX client tells real keys and clicks from those of another program
           // Remote, Rdp: the player plays over remote desktop
           LOCAL.Allow=1
       ENDIF
-    The return value is not used.
 TR: 56TX. TX client'ı gerçek tuş ve tıkı başka bir programınkinden (SendInput, PostMessage, uzak masaüstü, sanal
     cihaz) ayırır ve onlarla ne yapacağını sunucuya sorar (0xBF.0x273D, docs/ClientApi.md Bölüm 35; sphereClient.ini:
     [INPUT]). Her tuşta soramaz: bir bağlantıda her türü bir kez, oyunda o türü ilk gördüğünde sorar. Cevap bu
@@ -1531,8 +1523,8 @@ TR: 56TX. TX client'ı gerçek tuş ve tıkı başka bir programınkinden (SendI
       LOCAL.Definite     --> hep 0: dürüst oyuncu her türü üretir (ekran klavyesi, dikte, pano geçmişi, farenin
                              yazılımındaki tuş atamaları, uzak masaüstü)
     ve kurcalama olaylarının ortak değişkenleri ve kararları (f_onclient_packetmap'in üstünde); LOCAL.Count bu IP
-    adresinin girdi soruları. LOCAL.Disconnect=1 bağlantıyı keser, cevap gitmez. Varsayılandan farklı karar log'a
-    yazılır.
+    adresinin girdi soruları. RETURN 1 (ya da LOCAL.Disconnect=1) bağlantıyı keser, cevap gitmez: RETURN 1 "geçir"
+    demek değildir, onu LOCAL.Allow söyler. Varsayılandan farklı karar log'a yazılır.
     Çekirdek sürücüsünün ya da klavyenin, farenin kendi belleğinin ürettiği girdi gerçek cihazınki gibi görünür;
     değiştirilmiş client hiç sormaz. Kural yazmadan önce log'u birkaç gün izleyin; ihtiyacı olan oyuncuyu hesabındaki
     bir etiketle geçirin.
@@ -1547,7 +1539,6 @@ TR: 56TX. TX client'ı gerçek tuş ve tıkı başka bir programınkinden (SendI
           // Remote, Rdp: oyuncu uzak masaüstünden oynuyor
           LOCAL.Allow=1
       ENDIF
-    Dönüş değeri kullanılmaz.
 ```
 
 ## f_onclient_account_create
