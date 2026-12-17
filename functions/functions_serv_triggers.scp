@@ -1123,8 +1123,18 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //                        not definite: NoReport (ClientReport=2 and the client sent no report; once per connection.
 //                        The connection goes on, but no character can be played, created or deleted),
 //                        PinLimit (too many wrong pins, the connection is closed), TotpLimit (too many wrong two-factor
-//                        codes: the codes are locked and the connection is closed), TotpLocked (a code while locked)
+//                        codes: the codes are locked and the connection is closed), TotpLocked (a code while locked),
+//                        DeviceToken (the device token in the report belongs to another account or device: it was
+//                        copied. The token is deleted on the client and the two-factor code is asked; section 19.9.
+//                        An expired token, one sealed with another key or one older than the account's two-factor
+//                        setup is only refused, without an event. The TX client does not send its token when the
+//                        device id changed, so an honest player does not cause this event)
 //     and the common variables and decisions of the tamper events (above f_onclient_packetmap).
+//     Example:
+//       IF (STRCMP(<ARGS>,DeviceToken) == 0)
+//           // a copied device token: the code was asked anyway. Note it for the staff
+//           SERV.LOG device token: account <LOCAL.Account>, device <LOCAL.Device>, IP <LOCAL.IP>
+//       ENDIF
 //     The return value is not used.
 // TR: 56TX. Karakter listesinin denetimlerinin (docs/ClientApi.md Bölüm 19) kurcalama olayı: client'ın raporu, pin ve
 //     karakter listesindeki iki adımlı kod.
@@ -1138,8 +1148,17 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //                        kesin değil: NoReport (ClientReport=2 ve client rapor göndermedi; bağlantı başına bir kez.
 //                        Bağlantı sürer ama karakter oynanamaz, yaratılamaz, silinemez), PinLimit (çok fazla yanlış
 //                        pin, bağlantı kesilir), TotpLimit (çok fazla yanlış iki adımlı kod: kodlar kilitlenir ve
-//                        bağlantı kesilir), TotpLocked (kilitliyken kod)
+//                        bağlantı kesilir), TotpLocked (kilitliyken kod), DeviceToken (raporla gelen cihaz jetonu
+//                        başka bir hesabın ya da cihazın: kopyalanmış. Jeton client'ta sildirilir, iki adımlı kod
+//                        sorulur; Bölüm 19.9. Süresi dolan, başka anahtarla mühürlenen ya da hesabın iki adımlı
+//                        doğrulaması yeniden kurulmuş jeton sadece reddedilir, olay çıkmaz. TX client'ı cihaz kimliği
+//                        değişince jetonunu göndermez: dürüst oyuncu bu olayı üretmez)
 //     ve kurcalama olaylarının ortak değişkenleri ve kararları (f_onclient_packetmap'in üstünde).
+//     Örnek:
+//       IF (STRCMP(<ARGS>,DeviceToken) == 0)
+//           // kopyalanmış cihaz jetonu: kod yine soruldu. Ekibe not düşülür
+//           SERV.LOG device token: account <LOCAL.Account>, device <LOCAL.Device>, IP <LOCAL.IP>
+//       ENDIF
 //     Dönüş değeri kullanılmaz.
 
 
@@ -1461,6 +1480,10 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //                              checked: the player turned the check off (-noupdate)
 //       LOCAL.FilesChanged --> number of files that differ from the list (2)
 //       LOCAL.FilesNames   --> their names, comma separated (at most 32)
+//       LOCAL.DeviceToken  --> device token (DeviceToken in sphere.ini, section 19.9): 0 none, 1 valid (the
+//                              two-factor code is not asked on this device), 2 refused (expired, another key, another
+//                              account or device, or the two-factor setup changed: the code is asked)
+//       LOCAL.Device       --> device id of the client's launch notice (empty while it is not known)
 //     Return:
 //       0 --> allow (default)
 //       1 --> refuse: the connection is closed with a login error, no character can be selected
@@ -1483,6 +1506,10 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //                              denetimi kapattı (-noupdate)
 //       LOCAL.FilesChanged --> listeden farklı dosya sayısı (2'de)
 //       LOCAL.FilesNames   --> adları, virgülle (en çok 32)
+//       LOCAL.DeviceToken  --> cihaz jetonu (sphere.ini'de DeviceToken, Bölüm 19.9): 0 yok, 1 geçerli (bu cihazda iki
+//                              adımlı kod sorulmaz), 2 reddedildi (süresi dolmuş, başka anahtar, başka hesap ya da
+//                              cihaz, ya da iki adımlı doğrulama yeniden kurulmuş: kod sorulur)
+//       LOCAL.Device       --> client'ın açılış bildirimindeki cihaz kimliği (henüz bilinmiyorsa boş)
 //     Dönüş:
 //       0 --> kabul (varsayılan)
 //       1 --> ret: bağlantı giriş hatasıyla kapanır, karakter seçilemez

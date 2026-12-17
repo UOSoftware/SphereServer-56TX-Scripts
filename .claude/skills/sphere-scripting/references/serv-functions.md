@@ -1119,8 +1119,18 @@ EN: 56TX. Tamper event of the character list checks (docs/ClientApi.md section 1
                        not definite: NoReport (ClientReport=2 and the client sent no report; once per connection.
                        The connection goes on, but no character can be played, created or deleted),
                        PinLimit (too many wrong pins, the connection is closed), TotpLimit (too many wrong two-factor
-                       codes: the codes are locked and the connection is closed), TotpLocked (a code while locked)
+                       codes: the codes are locked and the connection is closed), TotpLocked (a code while locked),
+                       DeviceToken (the device token in the report belongs to another account or device: it was
+                       copied. The token is deleted on the client and the two-factor code is asked; section 19.9.
+                       An expired token, one sealed with another key or one older than the account's two-factor
+                       setup is only refused, without an event. The TX client does not send its token when the
+                       device id changed, so an honest player does not cause this event)
     and the common variables and decisions of the tamper events (above f_onclient_packetmap).
+    Example:
+      IF (STRCMP(<ARGS>,DeviceToken) == 0)
+          // a copied device token: the code was asked anyway. Note it for the staff
+          SERV.LOG device token: account <LOCAL.Account>, device <LOCAL.Device>, IP <LOCAL.IP>
+      ENDIF
     The return value is not used.
 TR: 56TX. Karakter listesinin denetimlerinin (docs/ClientApi.md Bölüm 19) kurcalama olayı: client'ın raporu, pin ve
     karakter listesindeki iki adımlı kod.
@@ -1134,8 +1144,17 @@ TR: 56TX. Karakter listesinin denetimlerinin (docs/ClientApi.md Bölüm 19) kurc
                        kesin değil: NoReport (ClientReport=2 ve client rapor göndermedi; bağlantı başına bir kez.
                        Bağlantı sürer ama karakter oynanamaz, yaratılamaz, silinemez), PinLimit (çok fazla yanlış
                        pin, bağlantı kesilir), TotpLimit (çok fazla yanlış iki adımlı kod: kodlar kilitlenir ve
-                       bağlantı kesilir), TotpLocked (kilitliyken kod)
+                       bağlantı kesilir), TotpLocked (kilitliyken kod), DeviceToken (raporla gelen cihaz jetonu
+                       başka bir hesabın ya da cihazın: kopyalanmış. Jeton client'ta sildirilir, iki adımlı kod
+                       sorulur; Bölüm 19.9. Süresi dolan, başka anahtarla mühürlenen ya da hesabın iki adımlı
+                       doğrulaması yeniden kurulmuş jeton sadece reddedilir, olay çıkmaz. TX client'ı cihaz kimliği
+                       değişince jetonunu göndermez: dürüst oyuncu bu olayı üretmez)
     ve kurcalama olaylarının ortak değişkenleri ve kararları (f_onclient_packetmap'in üstünde).
+    Örnek:
+      IF (STRCMP(<ARGS>,DeviceToken) == 0)
+          // kopyalanmış cihaz jetonu: kod yine soruldu. Ekibe not düşülür
+          SERV.LOG device token: account <LOCAL.Account>, device <LOCAL.Device>, IP <LOCAL.IP>
+      ENDIF
     Dönüş değeri kullanılmaz.
 ```
 
@@ -1204,12 +1223,26 @@ EN: 56TX. Called for every finding the TX client reports about its own process (
                              CodePatch: <section>+0x<offset>, a page of the client's own code changed after startup
                              Hook: <library>!<function> whose first bytes jump elsewhere: a network function
                              (ws2_32!WSASend...) or a system function the debugger checks call
-                             (ntdll!NtQueryInformationProcess, kernelbase!IsDebuggerPresent...)
+                             (ntdll!NtQueryInformationProcess, kernelbase!IsDebuggerPresent...), or a time function
+                             a speed hack hooks (kernelbase!GetTickCount64, kernelbase!QueryPerformanceCounter,
+                             ntdll!NtDelayExecution, winmm!timeGetTime; before TX plan 4.34 the client disconnected
+                             by itself)
                              Preload: libraries forced into the process (macOS, Linux)
                              Environment: the surroundings of the process. Parent:<exe> a known debugger or analysis
                              tool started the client (file name, lower case); DebugHeap the process was created
                              under a debugger; KernelDebugger a kernel debugger is enabled; TestSigning Windows is in
-                             test signing mode (unsigned kernel drivers can load)
+                             test signing mode (unsigned kernel drivers can load). Cheat Engine (before TX plan 4.33
+                             the client disconnected by itself): CheatEngine:Module:<file> its library is inside the
+                             client (the speed hack works so; the strongest), CheatEngine:Process:<name> it is
+                             running, CheatEngine:Driver:<device> its kernel driver is loaded, CheatEngine:Window a
+                             visible window has "cheat engine" in its title (a browser page too; the title is not
+                             sent; weak on its own). Blocked programs (the client's defaults and [BLOCKEDPROGRAM];
+                             before TX plan 4.34 the client disconnected by itself): BlockedProgram:<exe> a process
+                             that matches a rule runs (the rule's file name), BlockedWindow:<title> a visible window
+                             matches a rule's title (the rule's title, not the window's). Speed hack (TX plan 4.35;
+                             before it the client warned at 2 and disconnected at 5): SpeedHack:2 and SpeedHack:5
+                             the game clock ran faster than the kernel clock in that many 3 second windows; sent
+                             again on every new game connection
                              Control characters, commas and quotes are replaced by '?'.
       LOCAL.Sha256       --> SHA-256 of the file (hex), empty when there is none
       LOCAL.Definite     --> 1 for CodePatch and ManualMap, and for Debugger unless it is a development build;
@@ -1227,6 +1260,9 @@ EN: 56TX. Called for every finding the TX client reports about its own process (
       ELIF (<dARGN1> == 5)
           // a hooked network function: a packet tool, or a proxy or ping tool. Only note it for the staff
           SERV.LOG integrity: account <LOCAL.Account>, hook <LOCAL.Detail>, IP <LOCAL.IP>
+      ELIF (<dARGN1> == 7) && (STRMATCH(CheatEngine:Module:*,<LOCAL.Detail>))
+          // Cheat Engine inside the client (its speed hack): out, as the client itself did before
+          LOCAL.Disconnect=1
       ENDIF
     The return value is not used.
 TR: 56TX. TX client'ının kendi süreci hakkında bildirdiği her bulgu için çağrılır (0xBF.0x273B, docs/ClientApi.md
@@ -1252,12 +1288,26 @@ TR: 56TX. TX client'ının kendi süreci hakkında bildirdiği her bulgu için �
                              CodePatch: <bölüm>+0x<konum>, client'ın kendi kodunun açılıştan sonra değişen sayfası
                              Hook: ilk byte'ları başka yere atlayan <kütüphane>!<fonksiyon>: ağ fonksiyonu
                              (ws2_32!WSASend...) ya da debugger denetimlerinin çağırdığı sistem fonksiyonu
-                             (ntdll!NtQueryInformationProcess, kernelbase!IsDebuggerPresent...)
+                             (ntdll!NtQueryInformationProcess, kernelbase!IsDebuggerPresent...) ya da hız hilesinin
+                             kancaladığı zaman fonksiyonu (kernelbase!GetTickCount64,
+                             kernelbase!QueryPerformanceCounter, ntdll!NtDelayExecution, winmm!timeGetTime; TX planı
+                             4.34'ten önce client bağlantıyı kendisi keserdi)
                              Preload: sürece zorla yüklenen kütüphaneler (macOS, Linux)
                              Environment: sürecin ortamı. Parent:<exe> client'ı bilinen bir debugger ya da analiz
                              aracı açtı (dosya adı, küçük harfle); DebugHeap süreç debugger altında yaratıldı;
                              KernelDebugger çekirdek debugger'ı açık; TestSigning Windows test imzası kipinde
-                             (imzasız çekirdek sürücüsü yüklenebilir)
+                             (imzasız çekirdek sürücüsü yüklenebilir). Cheat Engine (TX planı 4.33'ten önce client
+                             bağlantıyı kendisi keserdi): CheatEngine:Module:<dosya> kütüphanesi client'ın içinde
+                             (hız hilesi böyle çalışır; en güçlüsü), CheatEngine:Process:<ad> çalışıyor,
+                             CheatEngine:Driver:<aygıt> çekirdek sürücüsü yüklü, CheatEngine:Window başlığında
+                             "cheat engine" geçen görünür bir pencere (tarayıcı sayfası da olabilir; başlık
+                             gönderilmez; tek başına zayıf). Yasaklı programlar (client'ın varsayılanları ve
+                             [BLOCKEDPROGRAM]; TX planı 4.34'ten önce client bağlantıyı kendisi keserdi):
+                             BlockedProgram:<exe> bir kurala uyan süreç çalışıyor (kuralın dosya adı),
+                             BlockedWindow:<başlık> bir kuralın başlığına uyan görünür pencere (kuralın başlığı,
+                             pencereninki değil). Hız hilesi (TX planı 4.35; önce client 2'de uyarır, 5'te
+                             bağlantıyı keserdi): SpeedHack:2 ve SpeedHack:5 oyunun saati o kadar 3 saniyelik
+                             pencerede çekirdeğin saatinden hızlı gitti; her yeni oyun bağlantısında yeniden gelir
                              Kontrol karakteri, virgül ve tırnak yerine '?'.
       LOCAL.Sha256       --> dosyanın SHA-256'sı (hex), yoksa boş
       LOCAL.Definite     --> CodePatch ve ManualMap'te 1; Debugger'da geliştirme derlemesi değilse 1; Module,
@@ -1275,6 +1325,9 @@ TR: 56TX. TX client'ının kendi süreci hakkında bildirdiği her bulgu için �
       ELIF (<dARGN1> == 5)
           // kancalı ağ fonksiyonu: paket aracı da olabilir, proxy ya da ping aracı da. Sadece staff için not
           SERV.LOG integrity: account <LOCAL.Account>, hook <LOCAL.Detail>, IP <LOCAL.IP>
+      ELIF (<dARGN1> == 7) && (STRMATCH(CheatEngine:Module:*,<LOCAL.Detail>))
+          // Cheat Engine client'ın içinde (hız hilesi): client'ın eskiden kendisi yaptığı gibi bağlantı kesilir
+          LOCAL.Disconnect=1
       ENDIF
     Dönüş değeri kullanılmaz.
 ```
@@ -1433,6 +1486,10 @@ EN: 56TX. Called when the TX client sends its report on the character list (Clie
                              checked: the player turned the check off (-noupdate)
       LOCAL.FilesChanged --> number of files that differ from the list (2)
       LOCAL.FilesNames   --> their names, comma separated (at most 32)
+      LOCAL.DeviceToken  --> device token (DeviceToken in sphere.ini, section 19.9): 0 none, 1 valid (the
+                             two-factor code is not asked on this device), 2 refused (expired, another key, another
+                             account or device, or the two-factor setup changed: the code is asked)
+      LOCAL.Device       --> device id of the client's launch notice (empty while it is not known)
     Return:
       0 --> allow (default)
       1 --> refuse: the connection is closed with a login error, no character can be selected
@@ -1455,6 +1512,10 @@ TR: 56TX. TX client'ı karakter listesinde raporunu gönderince çağrılır (sp
                              denetimi kapattı (-noupdate)
       LOCAL.FilesChanged --> listeden farklı dosya sayısı (2'de)
       LOCAL.FilesNames   --> adları, virgülle (en çok 32)
+      LOCAL.DeviceToken  --> cihaz jetonu (sphere.ini'de DeviceToken, Bölüm 19.9): 0 yok, 1 geçerli (bu cihazda iki
+                             adımlı kod sorulmaz), 2 reddedildi (süresi dolmuş, başka anahtar, başka hesap ya da
+                             cihaz, ya da iki adımlı doğrulama yeniden kurulmuş: kod sorulur)
+      LOCAL.Device       --> client'ın açılış bildirimindeki cihaz kimliği (henüz bilinmiyorsa boş)
     Dönüş:
       0 --> kabul (varsayılan)
       1 --> ret: bağlantı giriş hatasıyla kapanır, karakter seçilemez
