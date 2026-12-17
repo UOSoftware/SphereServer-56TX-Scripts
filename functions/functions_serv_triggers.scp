@@ -1204,7 +1204,10 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //                              CodePatch: <section>+0x<offset>, a page of the client's own code changed after startup
 //                              Hook: <library>!<function> whose first bytes jump elsewhere: a network function
 //                              (ws2_32!WSASend...) or a system function the debugger checks call
-//                              (ntdll!NtQueryInformationProcess, kernelbase!IsDebuggerPresent...)
+//                              (ntdll!NtQueryInformationProcess, kernelbase!IsDebuggerPresent...), or a time function
+//                              a speed hack hooks (kernelbase!GetTickCount64, kernelbase!QueryPerformanceCounter,
+//                              ntdll!NtDelayExecution, winmm!timeGetTime; before TX plan 4.34 the client disconnected
+//                              by itself)
 //                              Preload: libraries forced into the process (macOS, Linux)
 //                              Environment: the surroundings of the process. Parent:<exe> a known debugger or analysis
 //                              tool started the client (file name, lower case); DebugHeap the process was created
@@ -1214,7 +1217,10 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //                              client (the speed hack works so; the strongest), CheatEngine:Process:<name> it is
 //                              running, CheatEngine:Driver:<device> its kernel driver is loaded, CheatEngine:Window a
 //                              visible window has "cheat engine" in its title (a browser page too; the title is not
-//                              sent; weak on its own)
+//                              sent; weak on its own). Blocked programs (the client's defaults and [BLOCKEDPROGRAM];
+//                              before TX plan 4.34 the client disconnected by itself): BlockedProgram:<exe> a process
+//                              that matches a rule runs (the rule's file name), BlockedWindow:<title> a visible window
+//                              matches a rule's title (the rule's title, not the window's)
 //                              Control characters, commas and quotes are replaced by '?'.
 //       LOCAL.Sha256       --> SHA-256 of the file (hex), empty when there is none
 //       LOCAL.Definite     --> 1 for CodePatch and ManualMap, and for Debugger unless it is a development build;
@@ -1260,7 +1266,10 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //                              CodePatch: <bölüm>+0x<konum>, client'ın kendi kodunun açılıştan sonra değişen sayfası
 //                              Hook: ilk byte'ları başka yere atlayan <kütüphane>!<fonksiyon>: ağ fonksiyonu
 //                              (ws2_32!WSASend...) ya da debugger denetimlerinin çağırdığı sistem fonksiyonu
-//                              (ntdll!NtQueryInformationProcess, kernelbase!IsDebuggerPresent...)
+//                              (ntdll!NtQueryInformationProcess, kernelbase!IsDebuggerPresent...) ya da hız hilesinin
+//                              kancaladığı zaman fonksiyonu (kernelbase!GetTickCount64,
+//                              kernelbase!QueryPerformanceCounter, ntdll!NtDelayExecution, winmm!timeGetTime; TX planı
+//                              4.34'ten önce client bağlantıyı kendisi keserdi)
 //                              Preload: sürece zorla yüklenen kütüphaneler (macOS, Linux)
 //                              Environment: sürecin ortamı. Parent:<exe> client'ı bilinen bir debugger ya da analiz
 //                              aracı açtı (dosya adı, küçük harfle); DebugHeap süreç debugger altında yaratıldı;
@@ -1270,7 +1279,11 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //                              (hız hilesi böyle çalışır; en güçlüsü), CheatEngine:Process:<ad> çalışıyor,
 //                              CheatEngine:Driver:<aygıt> çekirdek sürücüsü yüklü, CheatEngine:Window başlığında
 //                              "cheat engine" geçen görünür bir pencere (tarayıcı sayfası da olabilir; başlık
-//                              gönderilmez; tek başına zayıf)
+//                              gönderilmez; tek başına zayıf). Yasaklı programlar (client'ın varsayılanları ve
+//                              [BLOCKEDPROGRAM]; TX planı 4.34'ten önce client bağlantıyı kendisi keserdi):
+//                              BlockedProgram:<exe> bir kurala uyan süreç çalışıyor (kuralın dosya adı),
+//                              BlockedWindow:<başlık> bir kuralın başlığına uyan görünür pencere (kuralın başlığı,
+//                              pencereninki değil)
 //                              Kontrol karakteri, virgül ve tırnak yerine '?'.
 //       LOCAL.Sha256       --> dosyanın SHA-256'sı (hex), yoksa boş
 //       LOCAL.Definite     --> CodePatch ve ManualMap'te 1; Debugger'da geliştirme derlemesi değilse 1; Module,
