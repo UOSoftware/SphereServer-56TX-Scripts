@@ -1209,7 +1209,12 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //                              Environment: the surroundings of the process. Parent:<exe> a known debugger or analysis
 //                              tool started the client (file name, lower case); DebugHeap the process was created
 //                              under a debugger; KernelDebugger a kernel debugger is enabled; TestSigning Windows is in
-//                              test signing mode (unsigned kernel drivers can load)
+//                              test signing mode (unsigned kernel drivers can load). Cheat Engine (before TX plan 4.33
+//                              the client disconnected by itself): CheatEngine:Module:<file> its library is inside the
+//                              client (the speed hack works so; the strongest), CheatEngine:Process:<name> it is
+//                              running, CheatEngine:Driver:<device> its kernel driver is loaded, CheatEngine:Window a
+//                              visible window has "cheat engine" in its title (a browser page too; the title is not
+//                              sent; weak on its own)
 //                              Control characters, commas and quotes are replaced by '?'.
 //       LOCAL.Sha256       --> SHA-256 of the file (hex), empty when there is none
 //       LOCAL.Definite     --> 1 for CodePatch and ManualMap, and for Debugger unless it is a development build;
@@ -1227,6 +1232,9 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //       ELIF (<dARGN1> == 5)
 //           // a hooked network function: a packet tool, or a proxy or ping tool. Only note it for the staff
 //           SERV.LOG integrity: account <LOCAL.Account>, hook <LOCAL.Detail>, IP <LOCAL.IP>
+//       ELIF (<dARGN1> == 7) && (STRMATCH(CheatEngine:Module:*,<LOCAL.Detail>))
+//           // Cheat Engine inside the client (its speed hack): out, as the client itself did before
+//           LOCAL.Disconnect=1
 //       ENDIF
 //     The return value is not used.
 // TR: 56TX. TX client'ının kendi süreci hakkında bildirdiği her bulgu için çağrılır (0xBF.0x273B, docs/ClientApi.md
@@ -1257,7 +1265,12 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //                              Environment: sürecin ortamı. Parent:<exe> client'ı bilinen bir debugger ya da analiz
 //                              aracı açtı (dosya adı, küçük harfle); DebugHeap süreç debugger altında yaratıldı;
 //                              KernelDebugger çekirdek debugger'ı açık; TestSigning Windows test imzası kipinde
-//                              (imzasız çekirdek sürücüsü yüklenebilir)
+//                              (imzasız çekirdek sürücüsü yüklenebilir). Cheat Engine (TX planı 4.33'ten önce client
+//                              bağlantıyı kendisi keserdi): CheatEngine:Module:<dosya> kütüphanesi client'ın içinde
+//                              (hız hilesi böyle çalışır; en güçlüsü), CheatEngine:Process:<ad> çalışıyor,
+//                              CheatEngine:Driver:<aygıt> çekirdek sürücüsü yüklü, CheatEngine:Window başlığında
+//                              "cheat engine" geçen görünür bir pencere (tarayıcı sayfası da olabilir; başlık
+//                              gönderilmez; tek başına zayıf)
 //                              Kontrol karakteri, virgül ve tırnak yerine '?'.
 //       LOCAL.Sha256       --> dosyanın SHA-256'sı (hex), yoksa boş
 //       LOCAL.Definite     --> CodePatch ve ManualMap'te 1; Debugger'da geliştirme derlemesi değilse 1; Module,
@@ -1275,6 +1288,9 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //       ELIF (<dARGN1> == 5)
 //           // kancalı ağ fonksiyonu: paket aracı da olabilir, proxy ya da ping aracı da. Sadece staff için not
 //           SERV.LOG integrity: account <LOCAL.Account>, hook <LOCAL.Detail>, IP <LOCAL.IP>
+//       ELIF (<dARGN1> == 7) && (STRMATCH(CheatEngine:Module:*,<LOCAL.Detail>))
+//           // Cheat Engine client'ın içinde (hız hilesi): client'ın eskiden kendisi yaptığı gibi bağlantı kesilir
+//           LOCAL.Disconnect=1
 //       ENDIF
 //     Dönüş değeri kullanılmaz.
 
