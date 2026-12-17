@@ -1246,7 +1246,12 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //                              matches a rule's title (the rule's title, not the window's). Speed hack (TX plan 4.35;
 //                              before it the client warned at 2 and disconnected at 5): SpeedHack:2 and SpeedHack:5
 //                              the game clock ran faster than the kernel clock in that many 3 second windows; sent
-//                              again on every new game connection
+//                              again on every new game connection. Autoclicker (TX plan 4.39; before it the client
+//                              blocked the click and disconnected): AutoClicker:SPEED_AUTOCLICKER (release to press
+//                              under 25 ms), AutoClicker:ROBOTIC_TIMING (clicks under 40 ms apart with under 15 ms
+//                              deviation), AutoClicker:PIXEL_PERFECT (fast clicks on the same pixel),
+//                              AutoClicker:INSTANT_RELEASE (held under 8 ms); a gaming mouse's own rapid fire button
+//                              is reported too; sent again on every new game connection
 //                              Control characters, commas and quotes are replaced by '?'.
 //       LOCAL.Sha256       --> SHA-256 of the file (hex), empty when there is none
 //       LOCAL.Definite     --> 1 for CodePatch and ManualMap, and for Debugger unless it is a development build;
@@ -1311,7 +1316,13 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //                              BlockedWindow:<başlık> bir kuralın başlığına uyan görünür pencere (kuralın başlığı,
 //                              pencereninki değil). Hız hilesi (TX planı 4.35; önce client 2'de uyarır, 5'te
 //                              bağlantıyı keserdi): SpeedHack:2 ve SpeedHack:5 oyunun saati o kadar 3 saniyelik
-//                              pencerede çekirdeğin saatinden hızlı gitti; her yeni oyun bağlantısında yeniden gelir
+//                              pencerede çekirdeğin saatinden hızlı gitti; her yeni oyun bağlantısında yeniden gelir.
+//                              Autoclicker (TX planı 4.39; önce client tıkı engeller ve bağlantıyı keserdi):
+//                              AutoClicker:SPEED_AUTOCLICKER (bırakmadan basmaya 25 ms'den kısa),
+//                              AutoClicker:ROBOTIC_TIMING (40 ms'den sık tıklar, sapma 15 ms'den az),
+//                              AutoClicker:PIXEL_PERFECT (hızlı tıklar aynı pikselde), AutoClicker:INSTANT_RELEASE
+//                              (8 ms'den kısa basılı tutma); oyun faresinin kendi hızlı tık tuşu da bildirilir; her
+//                              yeni oyun bağlantısında yeniden gelir
 //                              Kontrol karakteri, virgül ve tırnak yerine '?'.
 //       LOCAL.Sha256       --> dosyanın SHA-256'sı (hex), yoksa boş
 //       LOCAL.Definite     --> CodePatch ve ManualMap'te 1; Debugger'da geliştirme derlemesi değilse 1; Module,
