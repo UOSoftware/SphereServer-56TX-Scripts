@@ -74,7 +74,8 @@ ENDIF
   `IF (a && b)`. Ayrıştırıcı `(a)&&(b)` ve parantezsiz `IF a && b` yazımını da kabul eder, ama paket öyle yazmaz.
 - Değillemek: `!(<x>)`, `IF !(<LOCAL.ok>)`, `IF (<a>) && !(<b>)`. İntrinsic'te `IF !STRCMP(<NAME>,Ali)`.
 - Karşılaştırma: `==`, `!=`, `<`, `<=`, `>`, `>=`; bit: `&`, `|` (`IF (<FLAGS> & statf_dead)`). `<` ve `>` IF satırında
-  rahatça kullanılır; `<...>` ifadesinin içinde de çalışır (`<QVAL <LOCAL.b> > 3 ? a:b>`).
+  rahatça kullanılır; `<...>` ifadesinin içinde de çalışır (`<QVAL <LOCAL.b> > 3 ? a:b>`, `<EVAL <LOCAL.b> < 9>`,
+  `<EVAL <LOCAL.b> <= 5>`): içerideki `<`'den sonra boşluk ya da `=` gelmeli, harf ya da rakam yeni bir ifade başlatır.
 - **Tembel değerlendirme:** `&&`'in solu 0 ise, `||`'nin solu 1 ise sağ taraf hiç çalışmaz. Geçersiz nesneyi önce
   sına: `IF (<LINK.ISVALID>) && (<LINK.TAG0.x> == 1)` hata vermez.
 - `IF <x>` tek başına: sayı 0 değilse doğru. Metin için kullanma (aşağıda, Metin).
@@ -84,7 +85,7 @@ ENDIF
 | Yazım | Anlam |
 |---|---|
 | `FOR 1 5` ... `ENDFOR` | 1'den 5'e, 5 kez; sayaç `<LOCAL._FOR>`. `FOR 3` 1..3 (3 kez); `FOR 0 2` 0..2 (3 kez) |
-| `WHILE (<LOCAL.c> < 4)` ... `ENDWHILE` | koşul doğruyken |
+| `WHILE (<LOCAL.c> < 4)` ... `ENDWHILE` | koşul doğruyken; koşul IF'inki gibi değerlendirilir (`&&`/`||` tembel) |
 | `FORITEMS n` / `FORCHARS n` / `FOROBJS n` / `FORPLAYERS n` / `FORCLIENTS n` | nesnenin n kare çevresindeki yerdeki eşyalar / karakterler (kendisi dahil) / ikisi / oyuncular / client'lar; gövde her nesnenin üstünde çalışır (`<UID>`, `<NAME>`), nesneye komut doğrudan |
 | `FORCONT <uid> [derinlik]` / `FORCONTID i_x` / `FORCONTTYPE t_x` | bir container'ın içindekiler / nesnenin çantasındaki o ID'liler / o türdekiler. Yığılan eşya tek nesnedir: iki altın bir yığın, `<AMOUNT>` 2 |
 | `FORCHARLAYER n`, `FORCHARMEMORYTYPE n`, `FORINSTANCES defname`, `FORTIMERF`, `FORTYPES`, `FORALL*` | ayrıntısı keywords.md; `FORALLITEMS`/`FORALLCHARS` bütün dünyayı dolaşır, pahalıdır |
@@ -112,7 +113,8 @@ nesnenin konumuna bakar: `f_onserver_start` gibi nesnesiz yerden `REF1.f_ad` ile
 - Rakamlardan oluşan metin sayı olur: `LOCAL.e=12` sonra `LOCAL.e=<LOCAL.e>34` → `0c34`. Metin birleştirmede harf
   bulundur ya da `<dLOCAL.e>` kullan.
 - Rastgele: `<R5,10>` 5-10; `{1 5}` iki değerli küme **aralıktır** (1..5 rastgele), ağırlıklı seçim en az iki çift:
-  `{i_gold 3 i_gem 1}` (değer ağırlık değer ağırlık); `<EVAL {7 1 7 1}>` 7.
+  `{i_gold 3 i_gem 1}` (değer ağırlık değer ağırlık); `<EVAL {7 1 7 1}>` 7. İki değerli kümenin ilki bir adsa
+  (`{i_gold 1}`) aralık değil, o addır.
 - Koşullu değer: `<QVAL koşul ? a:b>`; `:`'dan önce boşluk bırakırsan ilk dal boşlukla biter (`"yes "`). Dalda
   kapanmayan parantez yazma.
 - Defname ifadede sayıdır: `<EVAL zz_val+1>`, `IF (<BASEID> == c_man)`, `IF (<TYPE> == t_potion)` çalışır.

@@ -155,6 +155,13 @@ IF (1) && (<f_zz_side>)
 	LOCAL.r=0
 ENDIF
 SERV.LOG TEST|short_circuit_runs|<dVAR.zz_side>|1
+// WHILE'ın koşulu da IF'inki gibi (upstream e29ce0a3): || solu doğruyken sağı çalıştırmaz, sol yanlış olunca bir kez.
+VAR.zz_side=0
+LOCAL.c=0
+WHILE (<LOCAL.c> < 3) || (<f_zz_side> == 0)
+	LOCAL.c += 1
+ENDWHILE
+SERV.LOG TEST|while_short_circuit|<dLOCAL.c>,<dVAR.zz_side>|3,1
 
 // ---- Metin: STRCMP ailesi intrinsic'tir, köşeli parantezsiz yazılır ----
 LOCAL.s=Hello
@@ -282,11 +289,15 @@ SERV.LOG TEST|local_eval_add|<dLOCAL.c>|2
 SERV.LOG TEST|rand_fixed|<R5,5>|5
 SERV.LOG TEST|range_two_is_random_between|<EVAL {7 7}>|7
 SERV.LOG TEST|range_weighted|<EVAL {7 1 7 1}>|7
+// İki değerli kümenin ilki bir adsa (ITEMDEF, CHARDEF...) aralık değil, o ad (upstream e29ce0a3)
+SERV.LOG TEST|range_name_weight|<EVAL {i_gold 1}>|<EVAL i_gold>
 // QVAL: ":"'dan önceki boşluk ilk dalın sonuna kalır ("yes "); dallar boşluksuz yazılır: ? a:b
 SERV.LOG TEST|qval_spaced_keeps_trailing_space|[<QVAL <LOCAL.b> == 5 ? yes : no>]|[yes ]
 SERV.LOG TEST|qval_tight|[<QVAL <LOCAL.b> == 5 ? yes:no>]|[yes]
 SERV.LOG TEST|qval_gt_inside_angle|[<QVAL <LOCAL.b> > 3 ? big:small>]|[big]
 SERV.LOG TEST|qval_gt_paren|[<QVAL (<LOCAL.b> > 3) ? big:small>]|[big]
+// '<' ve '<=' de <...>'in içinde işleç (arkasından boşluk ya da '='; upstream e29ce0a3)
+SERV.LOG TEST|eval_lt_inside_angle|<EVAL <LOCAL.b> < 9>,<EVAL <LOCAL.b> <= 5>,<EVAL <LOCAL.b> < 5>|1,1,0
 SERV.LOG TEST|qval_false|[<QVAL <LOCAL.b> == 9 ? big:small>]|[small]
 SERV.LOG TEST|floatval|<FLOATVAL 7.0/2.0>|3.500000
 SERV.LOG TEST|fval_tenths|<FVAL 35>|3.5
