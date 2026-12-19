@@ -283,6 +283,9 @@ Eşya tetikleyicilerinin `@Item...` biçimi (ör. `@ItemDClick`, `@ItemEquip`) k
 - `@RegionLeave`
 - `@ResourceGather`
 - `@ResourceTest`
+- `@RuneAdd`: 0.56TX: runebook (CCRunebook)
+- `@RuneRemove`
+- `@RuneTravel`
 - `@SELL`
 - `@Ship_Move`
 - `@Ship_Stop`

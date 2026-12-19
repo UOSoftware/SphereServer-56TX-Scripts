@@ -164,6 +164,12 @@ RETURN 1
 
 
 
+[TYPEDEF t_runebook]
+// 0.56TX: runebook'un kayıtları ve sınırları motorda (RUNECOUNT, MAXRUNES, PAGES...); dialog'u sonra.
+
+
+
+
 [TYPEDEF t_spellbook_necro]
 
 ON=@CLICK
