@@ -284,6 +284,8 @@ Eşya tetikleyicilerinin `@Item...` biçimi (ör. `@ItemDClick`, `@ItemEquip`) k
 - `@ResourceGather`
 - `@ResourceTest`
 - `@RuneAdd`: 0.56TX: runebook (CCRunebook)
+- `@RunebookCopy`
+- `@RunebookLink`
 - `@RuneRemove`
 - `@RuneTravel`
 - `@SELL`

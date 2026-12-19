@@ -69,7 +69,8 @@ Pakette tanımlı olmasa da motorun tanımladığı adlar (`src/scripts/defs_eng
 - discord_defs (8)
 - report_defs (34)
 - travel_flags (28)
-- runebook_flags (20)
+- runebook_flags (23)
+- runebook_colors (12)
 - hitzones (9)
 - placement (32)
 - services_defs (34)
@@ -1581,6 +1582,26 @@ runebook_err_badargs 12
 runebook_err_chargesfull 13
 runebook_err_nocharges 14
 runebook_err_cannotcast 15
+runebook_err_linked 16
+runebook_err_chain 17
+runebook_err_notempty 18
+```
+
+## runebook_colors
+
+```
+runebook_hue_house 030
+runebook_hue_arena 026
+runebook_hue_safe 044
+runebook_hue_dungeon 021
+runebook_hue_town 058
+runebook_hue_wild 0
+runebook_html_house #805000
+runebook_html_arena #602060
+runebook_html_safe #206020
+runebook_html_dungeon #802020
+runebook_html_town #202060
+runebook_html_wild #000000
 ```
 
 ## hitzones
