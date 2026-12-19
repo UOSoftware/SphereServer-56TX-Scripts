@@ -86,6 +86,7 @@ f_onclient_build
 f_onclient_integrity
 f_onclient_heartbeat
 f_onclient_input
+f_onclient_char_takeover
 f_onclient_account_create
 f_onclient_report
 
@@ -1534,6 +1535,49 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //       ELIF (<dARGN1> == 5) || (<dARGN1> == 6)
 //           // Remote, Rdp: oyuncu uzak masaüstünden oynuyor
 //           LOCAL.Allow=1
+//       ENDIF
+
+
+[FUNCTION f_onclient_char_takeover]
+// EN: 56TX. Several sessions may be open on an account (MaxConnectionsPerAccount in sphere.ini) and a TX client picked
+//     a character that another session is playing; asked, the player chose to drop that session (CharTakeover=1,
+//     0xBF.0x273E, docs/ClientApi.md section 37). Called after the pin and two-factor checks of the character list.
+//     After this function the session playing the character is told why, its connection is closed and the character
+//     moves to the new session (it leaves the world only if logging out would: ClientLinger).
+//     Variables:
+//       SRC            --> client of the new session (on the character list, with no character)
+//       ARGO           --> the character
+//       ARGN1          --> slot on the character list
+//       ARGN2          --> 1: the session playing the character is on the same IP address
+//       LOCAL.Account  --> account
+//       LOCAL.IP       --> IP address of the new session
+//       LOCAL.OtherIP  --> IP address of the session playing the character
+//     Return:
+//       0 --> taken over (default)
+//       1 --> refused: the client gets the "character is in the world" warning (0x53), the other session stays
+//     Example (only from the same IP address):
+//       IF (<dARGN2> == 0)
+//           RETURN 1
+//       ENDIF
+// TR: 56TX. Hesapta birden çok oturum açılabiliyor (sphere.ini'de MaxConnectionsPerAccount) ve bir TX client'ı başka
+//     bir oturumun oynadığı karakteri seçti; sorulunca oyuncu o oturumun düşürülmesini seçti (CharTakeover=1,
+//     0xBF.0x273E, docs/ClientApi.md Bölüm 37). Karakter listesinin pin ve iki adımlı doğrulamasından sonra çağrılır.
+//     Bu fonksiyondan sonra karakteri oynayan oturuma nedeni gider, bağlantısı kapanır ve karakter yeni oturuma geçer
+//     (dünyadan sadece oyundan çıkış çıkaracaksa çıkar: ClientLinger).
+//     Değişkenler:
+//       SRC            --> yeni oturumun client'ı (karakter listesinde, karakteri yok)
+//       ARGO           --> karakter
+//       ARGN1          --> karakter listesindeki slot
+//       ARGN2          --> 1: karakteri oynayan oturum aynı IP adresinden
+//       LOCAL.Account  --> hesap
+//       LOCAL.IP       --> yeni oturumun IP adresi
+//       LOCAL.OtherIP  --> karakteri oynayan oturumun IP adresi
+//     Dönüş:
+//       0 --> devralınır (varsayılan)
+//       1 --> reddedilir: client "karakter oyunda" uyarısını alır (0x53), öteki oturum düşmez
+//     Örnek (sadece aynı IP adresinden):
+//       IF (<dARGN2> == 0)
+//           RETURN 1
 //       ENDIF
 
 
