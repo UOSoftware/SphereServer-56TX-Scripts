@@ -313,6 +313,9 @@ SERV.LOG TEST|def_list_raw|<DEF.zz_list>|{1 1 2 1}
 SERV.LOG TEST|defname_in_expr|<EVAL zz_val+1>|43
 SERV.LOG TEST|def_itemdef_empty|[<DEF.i_gold>]|[]
 SERV.LOG TEST|resdef_itemdef|<RESDEF.i_gold>|081300eed
+// Kaynak adı (büyü, tür) ifadede kaynak kimliğidir, numarası değil; numara ID() ile: MOREX'teki büyü 32, s_recall değil
+SERV.LOG TEST|resname_is_resid|<QVAL (32 == s_recall) ? 1:0>,<QVAL (32 == ID(s_recall)) ? 1:0>|0,1
+SERV.LOG TEST|id_intrinsic|<EVAL ID(s_recall)>,<EVAL ID(i_gold)>|32,3821
 SERV.LOG TEST|isblank_def_unset|<ISBLANK <DEF.zz_none>>|1
 
 // ---- Değişkenler: LOCAL, VAR, TAG, TAG0 ----

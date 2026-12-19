@@ -118,8 +118,11 @@ nesnenin konumuna bakar: `f_onserver_start` gibi nesnesiz yerden `REF1.f_ad` ile
 - Koşullu değer: `<QVAL koşul ? a:b>`; `:`'dan önce boşluk bırakırsan ilk dal boşlukla biter (`"yes "`). Dalda
   kapanmayan parantez yazma.
 - Defname ifadede sayıdır: `<EVAL zz_val+1>`, `IF (<BASEID> == c_man)`, `IF (<TYPE> == t_potion)` çalışır.
-  `<DEF.ad>` `[DEFNAME]` değerini verir (yoksa boş), `<DEF0.ad>` yoksa 0; ITEMDEF/CHARDEF adının numarası
-  `<RESDEF.i_gold>` (`<DEF.i_gold>` boştur). `ITEMDEF` alanları `<SERV.ITEMDEF.i_x.NAME>` ile.
+  `<DEF.ad>` `[DEFNAME]` değerini verir (yoksa boş), `<DEF0.ad>` yoksa 0; ITEMDEF/CHARDEF adının kaynak kimliği
+  `<RESDEF.i_gold>` (`081300eed`; `<DEF.i_gold>` boştur). `ITEMDEF` alanları `<SERV.ITEMDEF.i_x.NAME>` ile.
+- **Kaynak adı ifadede kaynak kimliğidir, numarası değil:** `s_recall` `0x82D00020` olur, 32 değil. `<TYPE>`, `<BASEID>`
+  adı döndürdüğü için adla karşılaştırma çalışır; değer sayıysa (`MOREX`'teki büyü, `ARGN1`) numarayı `ID()` verir:
+  `IF (<ARGO.MOREX> == ID(s_recall))`, `<EVAL ID(s_recall)>` 32, `<EVAL ID(i_gold)>` 3821.
 
 ### Metin
 
@@ -321,6 +324,7 @@ dosyana ait hata yok; test satırları beklendiği gibi.
 - `IF (<NAME> == Ali)` her zaman doğru çıkar (iki ad da tanımsız, 0 == 0). `STRCMP` kullan.
 - `LOCAL.x=1` sonra `<LOCAL.x>` `01` yazar; oyuncuya `<dLOCAL.x>`.
 - `010` on altıdır; ondalık 10 için `10`.
+- `IF (<MOREX> == s_recall)` hiç tutmaz (32 ile kaynak kimliği); `ID(s_recall)` yaz.
 - Tag'i hep `TAG0` ile yaz ve oku. Hiç set edilmemiş `TAG.x` koşulda ve hesapta boş işlenen bırakır:
   `IF (<TAG.x> == 1)` "Undefined symbol ''" verir, `== 0` doğru ve `== 1` yanlış çıkar, `<EVAL <TAG.x>+1>` 0 olur;
   `TAG0.x` 0 verir ve hepsi doğru çalışır. `TAG0.x=0` tag'i siler, `TAG.x=0` saklar.
