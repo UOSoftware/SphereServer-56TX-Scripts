@@ -165,7 +165,29 @@ RETURN 1
 
 
 [TYPEDEF t_runebook]
-// 0.56TX: runebook'un kayıtları ve sınırları motorda (RUNECOUNT, MAXRUNES, PAGES...); dialog'u sonra.
+// 0.56TX: runebook'un kayıtları, sınırları, şarjı ve yolculuğu emulatörde (RUNECOUNT, MAXRUNES, PAGES, RUNETRAVEL...);
+//  dialog'u, hedeflemeleri ve yardımcıları itemdefs/customs/item_default_runebook.scp'de. Bütün runebook'lar için.
+
+ON=@DClick
+IF !(<f_runebook_canuse>)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3301213
+	RETURN 1
+ENDIF
+SRC.CTAG0.RunebookEdit=
+SRC.CTAG0.RunebookClear=
+f_runebook_open 1
+RETURN 1
+
+// Kitaba bırakılan rune kayıt, recall scroll'u şarj olur (emulatör); ikisi de sadece elindeki ya da çantasındaki kitaba.
+ON=@DropOn_Self
+IF (<ARGO.TYPE> == t_rune) || (<ARGO.TYPE> == t_scroll)
+	IF (<ARGO.TYPE> == t_rune) || (<ARGO.MOREX> == ID(s_recall))
+		IF !(<f_runebook_canedit>)
+			SRC.SYSMESSAGELOC <def.tcolor_red>,3301215
+			RETURN 1
+		ENDIF
+	ENDIF
+ENDIF
 
 
 

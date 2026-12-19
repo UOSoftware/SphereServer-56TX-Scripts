@@ -643,7 +643,7 @@ ENDIF
 
 [TYPEDEF t_container]
 ON=@CLICK
-IF !((<TYPE> == T_CORPSE) || (<BASEID> == I_MULTI_FINDER) || (<BASEID> == I_TRASHCAN) || (<BASEID> == I_RUNEBOOK))
+IF !((<TYPE> == T_CORPSE) || (<BASEID> == I_MULTI_FINDER) || (<BASEID> == I_TRASHCAN))
 	IF (<RESCOUNT>)
 		MESSAGELOC 0,3301179,<RESCOUNT>,<FVAL <WEIGHT>>
 	ENDIF
@@ -651,7 +651,7 @@ ENDIF
 
 
 ON=@DCLICK
-IF !((<BASEID> == I_BACKPACK) || (<BASEID> == I_MULTI_FINDER) || (<BASEID> == I_RUNEBOOK))
+IF !((<BASEID> == I_BACKPACK) || (<BASEID> == I_MULTI_FINDER))
 	LOCAL.MaxItems = <EVAL <SERV.CONTAINERMAXITEMS>-5>
 	IF (<RESCOUNT>) && (<RESCOUNT> >= <LOCAL.MaxItems>)
 		SRC.Notice Dikkat! Maksimum eşya limitini aştığı için (<RESCOUNT><dLOCAL.MaxItems> Items) içindeki bazı eşyaları göremiyor olabilirsiniz. İçindeki eşyaların tamamını görebilmek için kasanın içindeki eşya adetini <dLOCAL.MaxItems> altında tutunuz.
@@ -660,7 +660,7 @@ ENDIF
 
 
 ON=@DROPON_SELF
-IF !((<BASEID> == I_BACKPACK) || (<BASEID> == I_MULTI_FINDER) || (<BASEID> == I_RUNEBOOK))
+IF !((<BASEID> == I_BACKPACK) || (<BASEID> == I_MULTI_FINDER))
 	LOCAL.MaxItems = <EVAL <SERV.CONTAINERMAXITEMS>-5>
 	IF (<RESCOUNT>) && (<RESCOUNT> >= <LOCAL.MaxItems>)
 		SRC.Notice Dikkat! Bu kasa maksimum eşya limitini aştığı için (<RESCOUNT>/<dLOCAL.MaxItems> Items) içindeki bazı eşyaları göremiyor olabilirsiniz. İçindeki eşyaların tamamını görebilmek için kasanın içindeki eşya adetini <dLOCAL.MaxItems> altında tutunuz.
@@ -1300,8 +1300,9 @@ IF (<SRC.TARG.UID> == <UID>)
 	DIALOGCLOSE D_RUNE_RENAME
 	DIALOG D_RUNE_RENAME
 
-ELSEIF (<SRC.TARG.BASEID> == I_RUNEBOOK)
-	SRC.TARG.Func_Runebook_Add_Rune <UID>
+ELSEIF (<SRC.TARG.TYPE> == t_runebook)
+	// Rune'u hedeflenen runebook'a ekler (itemdefs/customs/item_default_runebook.scp).
+	SRC.TARG.f_runebook_addrune <UID>
 ELSE
 SRC.SYSMESSAGELOC <def.tcolor_red>,3301020
 ENDIF

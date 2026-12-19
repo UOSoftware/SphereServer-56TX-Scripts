@@ -1,10 +1,76 @@
+// Runebook: varsayılan paketin arayüzü. Kayıtlar, sayfalar, şarj, yolculuk, bağ ve kopya emulatörde (t_runebook, 0.56TX);
+//  bu dosya kitabı, dialog'u, hedeflemeleri ve paketin kurallarını yazar. Kitaptaki rune'lar eşya değil kayıttır: kitaba
+//  giren rune silinir, çıkınca aynı rune (ad, renk, TAG) geri gelir. Emulatörün anahtarları (kitapta):
+// - RUNECOUNT, RUNECAPACITY (0 sınırsız), PAGES, MAXPAGES, RUNESPERPAGE, MAXRUNES, CHARGES, MAXCHARGES, RECALLFLAGS,
+//   GATEFLAGS, RUNEDEFAULT, RUNEERROR (son işin hatası, 0 iyi), RUNELAST (son eklenen kaydın numarası), BOOKID, LINKID,
+//   LINKUID, LINKCOUNT, LINKED.<n>, COPYOF.
+// - Kayıtlar: RUNEID.<numara>.<anahtar>, PAGE.<sayfa>.RUNECOUNT, PAGE.<sayfa>.RUNE.<sıra>.<anahtar>; anahtarlar ID, PAGE,
+//   POS, LABEL (görünen ad), LOCALNAME (kitaptaki ad), NAME (rune'un adı), P, REGION, REGIONTYPE, HUE, HTMLCOLOR,
+//   ISDEFAULT, TAG.
+// - Komutlar: RUNEADD, RUNEREMOVE, RUNEIMPORT, RUNEEXPORT, RUNEMOVE, RUNECLEAR, PAGEADD, CHARGEADD, RUNETRAVEL, BOOKLINK,
+//   BOOKCOPY, BOOKUNLINK; tetikleyiciler @RuneAdd, @RuneRemove, @RuneTravel, @RunebookLink, @RunebookCopy.
+// Kitaba bırakılan rune kayıt, bırakılan recall scroll'u şarj olur (emulatör); kimin bırakabileceği [TYPEDEF t_runebook]'ta
+//  (typedefs/typedefs_equipitem.scp), kitabın çift tıkla açılması da.
+// Kitabı kullanmak (Recall, Gate): elinde, çantasında ya da yakınında yerde. Kayıtları değiştirmek: elinde ya da çantasında
+//  (GM modunda her yerde). Bağlı kitap (BOOKLINK) kaynağın kayıtlarını gösterir, kendi kayıtları değişmez.
+// Oyuncu kayıtların adını HTML ya da düz yazıyla görür: hesabının TAG0.RunebookLabels'ı (0 HTML, 1 düz yazı), dialog'un
+//  İşlemler sayfasından.
+// Kaydın rengi (HUE düz yazıda, HTMLCOLOR HTML'de) kaydın ya da noktasının bölgesinin TAG.RUNEBOOKHUE ve
+//  TAG.RUNEBOOKHTML'inden (AREADEF'te TAG.RUNEBOOKHTML=#ff0000), yoksa bölgenin türüne göre emulatörün gömülü
+//  defname'lerinden: runebook_hue_<tür>, runebook_html_<tür>; türler town (guarded), dungeon (underground), safe, arena,
+//  house (ev), wild (öteki her yer). Sunucu renkleri değiştirmek için aynı adları bir [DEFNAME]'de yazar, paketinki kazanır.
+// Dialog butonları client'ın gönderdiği nesneye güvenmez: her butonda nesnenin runebook olduğu ve SRC'nin erişimi denetlenir.
+
+
+[ITEMDEF i_runebook]
+// Paketin runebook'u: 1 sayfa, sayfada 16 rune; sayfa ekiyle (i_runebook_addon_extrapage) 8 sayfaya kadar. Şarj ve
+//  yolculuğun bedeli ini'nin Runebook* ayarlarından; sunucu burada ya da tek bir kitapta değiştirir: MAXRUNES (0 sınırsız),
+//  RUNESPERPAGE, PAGES, MAXPAGES (0 sınırsız), MAXCHARGES (0 şarjsız kitap), RECALLFLAGS, GATEFLAGS.
+DEFNAME=i_runebook
+ID=i_spellbook
+TYPE=t_runebook
+NAME=runebook
+WEIGHT=0.1
+RESOURCES=16 i_scroll_blank, 4 i_scroll_recall
+SKILLMAKE=INSCRIPTION 70.0, MAGERY 60.0
+CATEGORY=Custom Items
+SUBSECTION=Runebook
+DESCRIPTION=Runebook
+RESDISPDNHUE=045e
+MAXRUNES=0
+RUNESPERPAGE=16
+PAGES=1
+MAXPAGES=8
+
+ON=@Create
+COLOR=<SERV.ITEMDEF.<BASEID>.RESDISPDNHUE>
+ATTR=attr_newbie|attr_magic
+
+// Northern'in kuralları: kopya kitap bağlanmaz ve kopyalanmaz, bağlı kitap kopyalanmaz. Tetikleyici bu kitapta (bağlanan ya
+//  da kopyanın yazıldığı boş kitap), ARGO kaynak; RETURN 1 reddeder (RUNEERROR 6).
+ON=@RunebookLink
+IF (<COPYOF>) || (<ARGO.COPYOF>)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3301237
+	RETURN 1
+ENDIF
+
+ON=@RunebookCopy
+IF (<COPYOF>) || (<ARGO.COPYOF>)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3301237
+	RETURN 1
+ELIF (<ARGO.LINKID>)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3301238
+	RETURN 1
+ENDIF
+
 
 [ITEMDEF i_runebook_addon_extrapage]
+// Runebook'a bir sayfa ekler (PAGEADD); kitabın MAXPAGES'ini aşamaz.
 DEFNAME=i_runebook_addon_extrapage
+ID=i_scroll_blank
+TYPE=t_normal
 NAME=runebook addon (extra page)
 WEIGHT=0.1
-ID=i_scroll_blank
-TYPE=T_SCRIPT
 RESOURCES=16 i_scroll_blank
 SKILLMAKE=INSCRIPTION 60.0, MAGERY 60.0
 CATEGORY=Custom Items
@@ -13,1364 +79,942 @@ DESCRIPTION=Runebook AddOn
 RESDISPDNHUE=045e
 
 ON=@Create
-COLOR=<serv.itemdef.<baseid>.RESDISPDNHUE>
+COLOR=<SERV.ITEMDEF.<BASEID>.RESDISPDNHUE>
 ATTR=0
 
 ON=@DClick
-TARGET 
-SRC.SYSMESSAGELOC 0,3300392
-RETURN 1
-
-ON=@TARGON_ITEM
-IF (<SRC.TARG.BASEID> == i_runebook)
-	IF (<SRC.TARG.CONT>) && (<SRC.TARG.TOPOBJ.UID> != <SRC.UID>) && (<SRC.ACCOUNT.PLEVEL> < 6)
-		SRC.SYSMESSAGELOC <def.tcolor_red>,3300393
-		RETURN 1
-	ENDIF
-	SRC.TARG.TAG0.RUNEBOOK_PAGE +=1
-	SRC.SYSMESSAGELOC 0,3300394,<SRC.TARG.dTAG0.RUNEBOOK_PAGE>
-	CONSUME 1
-	SRC.DCLICK <SRC.TARG.UID>
-ELSE
-	SRC.SYSMESSAGELOC 0,3300395
+IF !(<SRC.ISGM>) && !(<SRC.ISINPACK <UID>>)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3301258
+	RETURN 1
 ENDIF
-RETURN 1
-
-[ITEMDEF i_runebook]
-DEFNAME=i_runebook
-ID=i_spellbook
-TYPE=T_CONTAINER
-WEIGHT=0.1
-TDATA2=03D
-NAME=runebook
-RESOURCES=16 i_scroll_blank, 4 i_scroll_recall
-SKILLMAKE=INSCRIPTION 70.0, MAGERY 60.0
-CATEGORY=Custom Items
-SUBSECTION=Runebook
-DESCRIPTION=Runebook
-RESDISPDNHUE=045e
-
-ON=@Create
-COLOR=<SERV.ITEMDEF.<BASEID>.RESDISPDNHUE>
-ATTR=ATTR_NEWBIE|ATTR_MAGIC
-TAG0.RUNEBOOK_PAGE=1
-
-ON=@CLICK
-ATTR=ATTR_NEWBIE|ATTR_MAGIC
-REF99=<TAG0.LINK>
-IF (<REF99>) && (<REF99.ISITEM>)
-	REF1=<REF99>
-ELSE
-	REF1=<UID>
-ENDIF
-MESSAGELOC 1,3301088,<REF1.RESCOUNT>,<REF1.MOREX>
-IF !(STRMATCH('0','<REF1.TAG0.NAME>'))
-	LOCAL.NAME <REF1.NAME> (<REF1.TAG0.NAME>)
-ELSE
-	LOCAL.NAME <REF1.NAME>
-ENDIF
-IF (<TAG0.COPY>)
-	LOCAL.NAME .= [Kopya]
-ELSEIF (<TAG0.LINK>)
-	LOCAL.NAME .= [Link]
-ENDIF
-MESSAGE @,,1,1 <LOCAL.NAME>
+SRC.TARGETF f_runebook_target_page <UID>
+SRC.SYSMESSAGELOC <def.tcolor_grey>,3301223
 RETURN 1
 
 
-ON=@DClick
-ATTR=ATTR_NEWBIE|ATTR_MAGIC
-IF (<CONT>) && (<TOPOBJ.UID> != <SRC.UID>) && (<SRC.ACCOUNT.PLEVEL> < 6)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300393
+//****************************************************************************
+// Kitabın yardımcıları: I kitap, SRC oyuncu.
+//****************************************************************************
+
+[FUNCTION f_runebook_canedit]
+// SRC kitabın kayıtlarını değiştirebilir mi: kitap elinde ya da çantasında (iç içe), ya da SRC GM modunda.
+IF (<SRC.ISGM>)
 	RETURN 1
-ELSEIF (<SRC.ISUSESKILL Magery>)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300396
+ELIF (<CONT> == <SRC.UID>)
 	RETURN 1
-ELSEIF (<SRC.ISUSESKILL Necromancy>)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300396
-	RETURN 1
-ENDIF
-
-IF (<SRC.SetProcessDelay Runebook,<R3,5>>)
-    RETURN 1
-ENDIF
-REF99=<TAG0.LINK>
-IF (<REF99.ISVALID>)
-	REF1=<REF99>
-ELSE
-	REF1=<UID>
-ENDIF
-SRC.CTAG0.RUNEBOOK_LAST=<REF1>
-SRC.CTAG0.RUNEBOOK_FROM=<REF1>
-SRC.CTAG0.Dialog.Runebook_Where="id"
-SRC.CTAG0.Dialog.Runebook_Order="created_at ASC"
-SRC.SOUND=85
-IF (<LDB.CONNECTED>)
-	LDB.EXECUTE CREATE TABLE IF NOT EXISTS 'runebooks' (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, runebook_uid TEXT, runebook_duid INT, rune_uid TEXT, rune_duid INT, rune_name TEXT, rune_morep TEXT, rune_morex INT, rune_morey INT, rune_morez INT, rune_morem INT, region_name TEXT, region_text TEXT, page INT, ordering INT , created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)
-ENDIF
-DIALOGCLOSE D_RUNEBOOK
-DIALOG D_RUNEBOOK
-RETURN <QVAL (<SRC.ISGM>)?0:1>
-
-ON=@DROPON_GROUND
-IF (<SRC.ISUSESKILL Magery>)
-	SRC.SKILL FAIL
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300397
-ENDIF
-
-ON=@DESTROY
-IF !(<TAG0.LINK>)
-	IF (<LDB.CONNECTED>)	
-		LDB.EXECUTE "DELETE FROM 'runebooks' WHERE runebook_uid='<UID>'"
-	ENDIF
-ENDIF
-
-ON=@TARGON_CHAR
-SRC.SYSMESSAGELOC 38,600020 //"Hatalı seçim/hedef."
-RETURN 1
-
-ON=@DROPON_SELF
-IF !(<SRC.ISINPACK <UID>>)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,600036,<NAME>
+ELIF (<SRC.ISINPACK <UID>>)
 	RETURN 1
 ENDIF
-IF ((<ARGO.BASEID> == I_RUNE_MARKER) || (<ARGO.TYPE> == T_RUNE))
-	Func_Runebook_Add_Rune <ARGO.UID>
-ELSE
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300398
-ENDIF
-RETURN 1
-
-
-ON=@TARGON_ITEM
-// ADD RUNE
-IF (<MORE2> == 1)
-	IF !(<SRC.TARG.TYPE> == T_RUNE)
-		SRC.SYSMESSAGELOC <def.tcolor_red>,3300399
-		MORE2=1
-		TARGET
-		RETURN 1
-		
-	ELSEIF (<SRC.TARG.MOREX>==0)
-		SRC.SYSMESSAGELOC <def.tcolor_red>,3300400
-		MORE2=1
-		TARGET
-		RETURN 1
-	ENDIF
-	
-	Func_Runebook_Add_Rune <SRC.TARG.UID>
-	
-// Cogalt
-ELSEIF (<MORE2> == 2)
-
-
-	IF !(<SRC.TARG.ISRUNEBOOK>)
-		SRC.SYSMESSAGELOC <def.tcolor_red>,3300395
-		MORE2=2
-		TARGET
-		RETURN 1
-		
-	ELSEIF !(<ISBLANK <TAG0.COPY>>)
-		SRC.SYSMESSAGELOC <def.tcolor_red>,3300401
-		MORE2=2
-		TARGET
-		RETURN 1
-		
-	ELSEIF !(<ISBLANK <TAG0.LINK>>)
-		SRC.SYSMESSAGELOC <def.tcolor_red>,3300402
-		MORE2=2
-		TARGET
-		RETURN 1
-		
-	ELSEIF !(<ISBLANK <SRC.TARG.TAG0.COPY>>)
-		SRC.SYSMESSAGELOC <def.tcolor_red>,3300403
-		MORE2=2
-		TARGET
-		RETURN 1
-		
-	ELSEIF !(<ISBLANK <SRC.TARG.TAG0.LINK>>)
-		SRC.SYSMESSAGELOC <def.tcolor_red>,3300404
-		MORE2=2
-		TARGET
-		RETURN 1
-		
-	ELSEIF (<SRC.TARG.RESCOUNT>)
-		SRC.SYSMESSAGELOC <def.tcolor_red>,3300405
-		MORE2=2
-		TARGET
-		RETURN 1
-	ENDIF
-	
-	SERV.NEWDUPE <UID>
-	NEW.TAG0.COPY=<UID>
-	SRC.TARG.REMOVE
-	
-	MORE2=
-
-// Linkle
-ELSEIF (<MORE2> == 3)
-
-	IF !(<SRC.TARG.ISRUNEBOOK>)
-		SRC.SYSMESSAGELOC <def.tcolor_red>,3300395
-		MORE2=3
-		TARGET
-		RETURN 1
-		
-	ELSEIF !(<ISBLANK <TAG0.COPY>>)
-		SRC.SYSMESSAGELOC <def.tcolor_red>,3300401
-		MORE2=3
-		TARGET
-		RETURN 1
-		
-	ELSEIF !(<ISBLANK <TAG0.LINK>>)
-		SRC.SYSMESSAGELOC <def.tcolor_red>,3300402
-		MORE2=3
-		TARGET
-		RETURN 1
-		
-	ELSEIF !(<ISBLANK <SRC.TARG.TAG0.COPY>>)
-		SRC.SYSMESSAGELOC <def.tcolor_red>,3300403
-		MORE2=3
-		TARGET
-		RETURN 1
-		
-	ELSEIF !(<ISBLANK <SRC.TARG.TAG0.LINK>>)
-		SRC.SYSMESSAGELOC <def.tcolor_red>,3300404
-		MORE2=3
-		TARGET
-		RETURN 1
-		
-	ELSEIF (<SRC.TARG.RESCOUNT>)
-		SRC.SYSMESSAGELOC <def.tcolor_red>,3300405
-		MORE2=3
-		TARGET
-		RETURN 1
-	ENDIF
-	
-	SRC.TARG.TAG0.LINK=<UID>
-	MORE2=
-	SRC.SYSMESSAGELOC <def.tcolor_text>,3300406
-	
-// Disa aktar
-ELSEIF (<MORE2> == 4)
-
-	IF !(<SRC.TARG.TYPE> == T_CONTAINER)
-		SRC.SYSMESSAGELOC <def.tcolor_text>,3300407
-		MORE2=4
-		TARGET
-		RETURN 1
-	ELSEIF (<SRC.TARG.RESCOUNT>)
-		SRC.SYSMESSAGELOC <def.tcolor_text>,3300408
-		MORE2=4
-		TARGET
-		RETURN 1
-	ENDIF
-
-		
-// Ice aktar
-ELSEIF (<MORE2> == 5)
-
-	IF !(<SRC.TARG.TYPE> == T_CONTAINER)
-		SRC.SYSMESSAGELOC <def.tcolor_text>,3300407
-		MORE2=5
-		TARGET
-		RETURN 1
-
-	ELSEIF !(<SRC.TARG.RESCOUNT>)
-		SRC.SYSMESSAGELOC <def.tcolor_text>,3300409
-		MORE2=5
-		TARGET
-		RETURN 1
-	ENDIF
-	
-	SRC.TARG.FUNC_RUNEBOOK_Rune_Import_Bulk <UID>
-
-	
-
-ENDIF
-RETURN 1
-
-ON=@TIMER
-RETURN 1
-
-
-
-
-
-[FUNCTION FUNC_RUNEBOOK_Rune_Import_Bulk]
-REF1=<ARGS>   // RUNEBOOK
-// UID = Container
-FORCONTID i_rune_marker
-	IF (<MOREX> > 0)
-		// serv.b <name>
-	ENDIF
-ENDFOR
-
-
-
-
-[FUNCTION FUNC_RUNEBOOK_ADD_RUNE]
-REF1=<ARGS>   // Rune
-// UID = RUNEBOOK
-
-IF !(<REF1>) || !(<UID>)
-	SRC.SYSMESSAGELOC 38,600021 //"Bir hata oluştu!"
-	RETURN 1
-ELSEIF !(<REF1.ISITEM>) || !(<ISITEM>)
-	SRC.SYSMESSAGELOC 38,600021 //"Bir hata oluştu!"
-	RETURN 1
-ELSEIF !(<REF1.TYPE> == T_RUNE)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300399
-	RETURN 1
-ELSEIF !(<ISRUNEBOOK>)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300410
-	RETURN 1
-ELSEIF (<TAG0.LINK>)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300411
-	RETURN 1
-ELSEIF (<REF1.MOREX> <= 0)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300400
-	RETURN 1
-ELSEIF !(<SRC.ISINPACK <REF1>>)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,600036,<REF1.NAME>
-	RETURN 1
-ENDIF
-IF !(<TAG0.RUNEBOOK_LASTPAGE>)
-	TAG0.RUNEBOOK_LASTPAGE=1
-ENDIF
-
-
-IF (<LDB.CONNECTED>)	
-	LDB.Query "SELECT id FROM 'runebooks' WHERE runebook_uid='<UID>'"
-	
-	local.maxrune = <eval <dTAG0.RUNEBOOK_PAGE> * 16>
-	IF (<dlDB.ROW.NUMROWS> >= <dlocal.maxrune>)
-		SRC.SYSMESSAGELOC <def.tcolor_red>,3300412,<dlocal.maxrune>,<dlDB.ROW.NUMROWS>,<dTAG0.RUNEBOOK_PAGE>
-		RETURN 1
-	ENDIF
-	
-	LDB.Query "SELECT id FROM 'runebooks' WHERE runebook_uid='<UID>' AND rune_uid='<REF1>'"
-	IF (<lDB.ROW.NUMROWS>)
-		SRC.SYSMESSAGELOC <def.tcolor_red>,3300413
-		RETURN 1
-	ENDIF
-	
-	// lDB.Query "SELECT id FROM 'runebooks' WHERE runebook_uid='<UID>' AND rune_uid IS NULL"
-	// IF (<LDB.ROW.NUMROWS>)
-		// LDB.EXECUTE "UPDATE 'runebooks' SET rune_uid="<REF1>", rune_duid='<DREF1>', rune_name="<StrReplaceSql <REF1.NAME>>", rune_morep="<REF1.MOREP>", rune_morex="<REF1.MOREX>", rune_morey="<REF1.MOREY>", rune_morez="<REF1.MOREZ>", rune_morem="<REF1.MOREM>", region_name="<StrReplaceSql <SERV.MAP(<REF1.MOREX>,<REF1.MOREY>,<REF1.MOREZ>,<REF1.MOREM>).REGION.NAME>>", region_text="<StrReplaceSql <SERV.MAP(<REF1.MOREX>,<REF1.MOREY>,<REF1.MOREZ>,<REF1.MOREM>).REGION.NAME>>", page="<dTAG0.RUNEBOOK_LASTPAGE>", ordering="0" WHERE id='<LDB.ROW.0.id>'"
-	// ELSE
-		// LDB.EXECUTE "INSERT INTO 'runebooks' ('runebook_uid', 'runebook_duid', 'rune_uid', 'rune_duid', 'rune_name', 'rune_morep', 'rune_morex', 'rune_morey', 'rune_morez', 'rune_morem', 'region_name', 'region_text', 'page', 'ordering') VALUES ('<UID>','<DUID>','<REF1>','<DREF1>','<StrReplaceSql <REF1.NAME>>','<REF1.MOREP>','<REF1.MOREX>','<REF1.MOREY>','<REF1.MOREZ>','<REF1.MOREM>','<StrReplaceSql <SERV.MAP(<REF1.MOREX>,<REF1.MOREY>,<REF1.MOREZ>,<REF1.MOREM>).REGION.NAME>>','<StrReplaceSql <SERV.MAP(<REF1.MOREX>,<REF1.MOREY>,<REF1.MOREZ>,<REF1.MOREM>).REGION.NAME>>','<DTAG0.RUNEBOOK_LASTPAGE>','0')"
-	// ENDIF
-
-	LDB.Query "SELECT id FROM 'runebooks' WHERE runebook_uid='<UID>' AND rune_uid IS NULL"
-    
-    IF (<LDB.ROW.NUMROWS>)
-        // Mevcut boş slota (NULL rune_uid olan) ekleme yaparken o sayfanın sonuna ordering ver
-        LDB.EXECUTE "UPDATE 'runebooks' SET rune_uid='<REF1>', rune_duid='<DREF1>', rune_name='<StrReplaceSql <REF1.NAME>>', rune_morep='<REF1.MOREP>', rune_morex='<REF1.MOREX>', rune_morey='<REF1.MOREY>', rune_morez='<REF1.MOREZ>', rune_morem='<REF1.MOREM>', region_name='<StrReplaceSql <SERV.MAP(<REF1.MOREX>,<REF1.MOREY>,<REF1.MOREZ>,<REF1.MOREM>).REGION.NAME>>', region_text='<StrReplaceSql <SERV.MAP(<REF1.MOREX>,<REF1.MOREY>,<REF1.MOREZ>,<REF1.MOREM>).REGION.NAME>>', page='<dTAG0.RUNEBOOK_LASTPAGE>', ordering=(SELECT IFNULL(MAX(ordering), 0) + 1 FROM 'runebooks' WHERE runebook_uid='<UID>' AND page='<DTAG0.RUNEBOOK_LASTPAGE>') WHERE id='<LDB.ROW.0.id>'"
-    ELSE
-        // Yeni kayıt oluştururken o sayfanın sonuna ordering ver
-        LDB.EXECUTE "INSERT INTO 'runebooks' ('runebook_uid', 'runebook_duid', 'rune_uid', 'rune_duid', 'rune_name', 'rune_morep', 'rune_morex', 'rune_morey', 'rune_morez', 'rune_morem', 'region_name', 'region_text', 'page', 'ordering') VALUES ('<UID>','<DUID>','<REF1>','<DREF1>','<StrReplaceSql <REF1.NAME>>','<REF1.MOREP>','<REF1.MOREX>','<REF1.MOREY>','<REF1.MOREZ>','<REF1.MOREM>','<StrReplaceSql <SERV.MAP(<REF1.MOREX>,<REF1.MOREY>,<REF1.MOREZ>,<REF1.MOREM>).REGION.NAME>>','<StrReplaceSql <SERV.MAP(<REF1.MOREX>,<REF1.MOREY>,<REF1.MOREZ>,<REF1.MOREM>).REGION.NAME>>','<DTAG0.RUNEBOOK_LASTPAGE>', (SELECT IFNULL(MAX(ordering), 0) + 1 FROM 'runebooks' WHERE runebook_uid='<UID>' AND page='<DTAG0.RUNEBOOK_LASTPAGE>'))"
-    ENDIF
-	
-ENDIF
-
-SRC.SYSMESSAGELOC <def.tcolor_text>,3300414
-SRC.SOUND=79
-IF (<REF1.ISITEM>) && (<REF1.TYPE> == T_RUNE)
-	REF1.CONT = <UID>
-	REF1.EVENTS +ei_runebook_rune
-	REF1.UPDATE
-	REF1.UPDATEX
-	SRC.DCLICK <UID>
-ENDIF
-MORE2=
-
 RETURN 0
 
 
-[TYPEDEF ei_runebook_rune]
-ON=@CLICK
-MESSAGELOC 0,3301089
+[FUNCTION f_runebook_canuse]
+// SRC kitabı kullanabilir mi (Recall, Gate, okumak): değiştirebiliyorsa ya da kitap yerde ve dokunma mesafesinde, görüşte.
+IF (<f_runebook_canedit>)
+	RETURN 1
+ELIF (<CONT>)
+	RETURN 0
+ELIF (<SRC.ISOUTOFREACH <SERV.DISTANCETOUCH>,<UID>>)
+	RETURN 0
+ENDIF
+RETURN 1
 
-ON=@PICKUP_PACK
-IF (<CONT> && <CONT.BASEID> == I_RUNEBOOK)
-	IF (<LDB.CONNECTED>)	
-		LDB.Query "SELECT id FROM 'runebooks' WHERE runebook_uid='<cont>' AND rune_uid='<UID>'"
-		IF (<lDB.ROW.NUMROWS>)
-			LDB.EXECUTE "DELETE FROM 'runebooks' WHERE runebook_uid='<cont>' AND rune_uid='<UID>'"
-		ENDIF
-	ENDIF
+
+[FUNCTION f_runebook_refuse]
+// Dialog'un butonundan önce: SRC kitabı kullanamıyorsa mesajla 1 döner. ARGS 1: buton kayıtları ya da kitabı değiştirir.
+IF !(<f_runebook_canuse>)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3301213
+	RETURN 1
+ENDIF
+IF (<SRC.FLAGS> & statf_dead) || (<SRC.FLAGS> & statf_freeze) || (<SRC.FLAGS> & statf_stone)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3301216
+	RETURN 1
+ENDIF
+IF (<SRC.ISUSESKILL Magery>) || (<SRC.ISUSESKILL Necromancy>)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3301214
+	RETURN 1
+ENDIF
+IF (<EVAL <ARGS>>) && !(<f_runebook_canedit>)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3301215
+	RETURN 1
+ENDIF
+RETURN 0
+
+
+[FUNCTION f_runebook_linked]
+// Bağlı kitapta kayıtlar değişmez: mesajla 1 döner.
+IF (<LINKID>)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3218006
+	RETURN 1
+ENDIF
+RETURN 0
+
+
+[FUNCTION f_runebook_error]
+// Son işin hatası (RUNEERROR) SRC'ye. 6 (tetikleyici reddetti, mesajı script verir), 14 ve 15 (mesajı emulatör verdi)
+//  mesajsız.
+LOCAL.Msg=0
+DOSWITCH <RUNEERROR>
+	LOCAL.Msg=0
+	LOCAL.Msg=3218000
+	LOCAL.Msg=3301220
+	LOCAL.Msg=3301221
+	LOCAL.Msg=3218001
+	LOCAL.Msg=3301219
+	LOCAL.Msg=0
+	LOCAL.Msg=3218003
+	LOCAL.Msg=3301222
+	LOCAL.Msg=3301252
+	LOCAL.Msg=3301242
+	LOCAL.Msg=3301253
+	LOCAL.Msg=3301252
+	LOCAL.Msg=3218005
+	LOCAL.Msg=0
+	LOCAL.Msg=0
+	LOCAL.Msg=3218006
+	LOCAL.Msg=3301236
+	LOCAL.Msg=3301234
+ENDDO
+IF (<LOCAL.Msg>)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,<dLOCAL.Msg>
 ENDIF
 
 
-ON=@DESTROY
-IF (<CONT> && <CONT.BASEID> == I_RUNEBOOK)
-	IF (<LDB.CONNECTED>)	
-		LDB.Query "SELECT id FROM 'runebooks' WHERE runebook_uid='<cont>' AND rune_uid='<UID>'"
-		IF (<lDB.ROW.NUMROWS>)
-			LDB.EXECUTE "DELETE FROM 'runebooks' WHERE runebook_uid='<cont>' AND rune_uid='<UID>'"
-		ENDIF
+[FUNCTION f_runebook_chunks]
+// Kitabın bir sayfasının dialog'da kaç gump sayfası tuttuğu: ARGS sayfadaki kayıt sayısı. 16 kayıtta bir; boş sayfa da bir.
+IF (<EVAL <ARGS>> <= 16)
+	RETURN 1
+ENDIF
+RETURN <EVAL ((<EVAL <ARGS>>+15)/16)>
+
+
+[FUNCTION f_runebook_gpcount]
+// Dialog'un kitap sayfalarının gump sayfası sayısı.
+LOCAL.N=0
+FOR P 1 <PAGES>
+	LOCAL.N=<EVAL <LOCAL.N>+<f_runebook_chunks <PAGE.<dLOCAL.P>.RUNECOUNT>>>
+ENDFOR
+RETURN <dLOCAL.N>
+
+
+[FUNCTION f_runebook_gp]
+// ARGS <sayfa>,<sıra>: kitabın o sayfasının o sırasındaki kaydın dialog'daki gump sayfası (1'den).
+LOCAL.Page=<EVAL <ARGV[0]>>
+LOCAL.Pos=<EVAL <ARGV[1]>>
+LOCAL.Gp=1
+IF (<LOCAL.Page> > 1)
+	FOR P 1 <EVAL <LOCAL.Page>-1>
+		LOCAL.Gp=<EVAL <LOCAL.Gp>+<f_runebook_chunks <PAGE.<dLOCAL.P>.RUNECOUNT>>>
+	ENDFOR
+ENDIF
+RETURN <EVAL <LOCAL.Gp>+(<LOCAL.Pos>/16)>
+
+
+[FUNCTION f_runebook_entrygp]
+// ARGS kaydın numarası: kaydın gump sayfası; kayıt yoksa 1.
+IF !(<RUNEID.<EVAL <ARGS>>>)
+	RETURN 1
+ENDIF
+RETURN <f_runebook_gp <RUNEID.<EVAL <ARGS>>.PAGE>,<RUNEID.<EVAL <ARGS>>.POS>>
+
+
+[FUNCTION f_runebook_open]
+// SRC'ye kitabın dialog'unu açar. ARGS gump sayfası: kitabın sayfaları 1'den, 900 işlemler, 901 kitabın adı; yoksa ya da
+//  geçersizse 1.
+LOCAL.Gp=1
+IF !(<ISBLANK <ARGS>>)
+	LOCAL.Gp=<EVAL <ARGS>>
+ENDIF
+IF (<LOCAL.Gp> != 900) && (<LOCAL.Gp> != 901)
+	IF (<LOCAL.Gp> < 1) || (<LOCAL.Gp> > <f_runebook_gpcount>)
+		LOCAL.Gp=1
 	ENDIF
+ENDIF
+DIALOGCLOSE d_runebook
+DIALOG d_runebook,<dLOCAL.Gp>
+
+
+[FUNCTION f_runebook_move]
+// ARGS <numara>,<yön>: kaydı sayfasında bir sıra yukarı (0) ya da aşağı (1) taşır; sayfanın başındaki kayıt önceki
+//  sayfanın sonuna, sonundaki sonraki sayfanın başına geçer. Dialog kaydın yeni yerinde açılır.
+LOCAL.Id=<EVAL <ARGV[0]>>
+IF !(<RUNEID.<dLOCAL.Id>>)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3218003
+	f_runebook_open 1
+	RETURN 1
+ENDIF
+LOCAL.Page=<RUNEID.<dLOCAL.Id>.PAGE>
+LOCAL.Pos=<RUNEID.<dLOCAL.Id>.POS>
+LOCAL.Last=<EVAL <PAGE.<dLOCAL.Page>.RUNECOUNT>-1>
+IF !(<EVAL <ARGV[1]>>)
+	IF (<LOCAL.Pos> > 0)
+		RUNEMOVE <dLOCAL.Id>,<dLOCAL.Page>,<EVAL <LOCAL.Pos>-1>
+	ELIF (<LOCAL.Page> > 1)
+		RUNEMOVE <dLOCAL.Id>,<EVAL <LOCAL.Page>-1>,<PAGE.<EVAL <LOCAL.Page>-1>.RUNECOUNT>
+	ENDIF
+ELSE
+	IF (<LOCAL.Pos> < <LOCAL.Last>)
+		RUNEMOVE <dLOCAL.Id>,<dLOCAL.Page>,<EVAL <LOCAL.Pos>+1>
+	ELIF (<LOCAL.Page> < <PAGES>)
+		RUNEMOVE <dLOCAL.Id>,<EVAL <LOCAL.Page>+1>,0
+	ENDIF
+ENDIF
+f_runebook_error
+f_runebook_open <f_runebook_entrygp <dLOCAL.Id>>
+
+
+//****************************************************************************
+// Hedeflemeler (TARGETF): I oyuncu, ARGS kitap (ya da sayfa eki), ARGO seçilen.
+//****************************************************************************
+
+[FUNCTION f_runebook_targetbook]
+// TARGETF'in kitabı (ARGS) hâlâ geçerli ve oyuncu değiştirebiliyor mu; değilse mesajla 0. REF'ler fonksiyona özel:
+//  çağıran kitabı argümanla verir.
+REF1=<ARGS>
+IF !(<REF1.ISVALID>)
+	RETURN 0
+ELIF !(<REF1.ISITEM>)
+	RETURN 0
+ELIF (<REF1.TYPE> != t_runebook)
+	RETURN 0
+ELIF !(<REF1.f_runebook_canedit>)
+	SYSMESSAGELOC <def.tcolor_red>,3301215
+	RETURN 0
+ENDIF
+RETURN 1
+
+
+[FUNCTION f_runebook_target_rune]
+// "Rune ekle": seçilen rune kitaba girer.
+REF1=<ARGS>
+IF !(<f_runebook_targetbook <REF1.UID>>)
+	RETURN 1
+ENDIF
+IF !(<ARGO>)
+	SYSMESSAGELOC <def.tcolor_red>,3301219
+	RETURN 1
+ELIF !(<ARGO.ISITEM>)
+	SYSMESSAGELOC <def.tcolor_red>,3301219
+	RETURN 1
+ENDIF
+REF1.f_runebook_addrune <ARGO.UID>
+
+
+[FUNCTION f_runebook_addrune]
+// I kitap, SRC oyuncu, ARGS rune: rune SRC'nin çantasından kitaba girer, dialog kaydın sayfasında açılır. "Rune ekle"nin
+//  ve rune'un kendi hedeflemesinin (typedefs.scp, t_rune'un @Targon_Item'i) ortak yolu.
+REF2=<ARGS>
+IF !(<REF2.ISVALID>)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3301219
+	RETURN 1
+ELIF !(<REF2.ISITEM>)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3301219
+	RETURN 1
+ELIF (<REF2.TYPE> != t_rune)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3301219
+	RETURN 1
+ELIF !(<f_runebook_canedit>)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3301215
+	RETURN 1
+ELIF !(<SRC.ISGM>) && !(<SRC.ISINPACK <REF2.UID>>)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3301258
+	RETURN 1
+ENDIF
+IF (<f_runebook_linked>)
+	RETURN 1
+ENDIF
+RUNEADD <REF2.UID>
+IF (<RUNEERROR>)
+	f_runebook_error
+	RETURN 1
+ENDIF
+SRC.SYSMESSAGELOC <def.tcolor_green>,3301218
+f_runebook_open <f_runebook_entrygp <RUNELAST>>
+
+
+[FUNCTION f_runebook_target_charge]
+// "Şarj et": seçilen recall scroll'ları kitabın şarjı olur; MAXCHARGES'a sığmayan kısım yığında kalır.
+REF1=<ARGS>
+IF !(<f_runebook_targetbook <REF1.UID>>)
+	RETURN 1
+ENDIF
+IF !(<REF1.MAXCHARGES>)
+	SYSMESSAGELOC <def.tcolor_red>,3301251
+	RETURN 1
+ENDIF
+IF !(<ARGO>)
+	SYSMESSAGELOC <def.tcolor_red>,3301249
+	RETURN 1
+ELIF !(<ARGO.ISITEM>)
+	SYSMESSAGELOC <def.tcolor_red>,3301249
+	RETURN 1
+ELIF (<ARGO.TYPE> != t_scroll) || (<ARGO.MOREX> != ID(s_recall))
+	SYSMESSAGELOC <def.tcolor_red>,3301249
+	RETURN 1
+ELIF !(<ISGM>) && !(<ISINPACK <ARGO.UID>>)
+	SYSMESSAGELOC <def.tcolor_red>,3301258
+	RETURN 1
+ENDIF
+LOCAL.Room=<EVAL <REF1.MAXCHARGES>-<REF1.CHARGES>>
+IF (<LOCAL.Room> <= 0)
+	SYSMESSAGELOC <def.tcolor_red>,3218005
+	RETURN 1
+ENDIF
+LOCAL.Count=<MIN <dLOCAL.Room>,<ARGO.AMOUNT>>
+REF1.CHARGEADD <dLOCAL.Count>
+ARGO.CONSUME <dLOCAL.Count>
+SYSMESSAGELOC <def.tcolor_green>,3301250,<dREF1.CHARGES>
+REF1.f_runebook_open 900
+
+
+[FUNCTION f_runebook_target_link]
+// "Kitap bağla": seçilen boş kitap bu kitabın (REF1) kayıtlarını gösterir.
+REF1=<ARGS>
+IF !(<f_runebook_targetbook <REF1.UID>>)
+	RETURN 1
+ENDIF
+IF !(<ARGO>)
+	SYSMESSAGELOC <def.tcolor_red>,3301225
+	RETURN 1
+ELIF !(<ARGO.ISITEM>)
+	SYSMESSAGELOC <def.tcolor_red>,3301225
+	RETURN 1
+ELIF (<ARGO.TYPE> != t_runebook)
+	SYSMESSAGELOC <def.tcolor_red>,3301225
+	RETURN 1
+ELIF (<ARGO.UID> == <REF1.UID>)
+	SYSMESSAGELOC <def.tcolor_red>,3301254
+	RETURN 1
+ELIF !(<ARGO.f_runebook_canedit>)
+	SYSMESSAGELOC <def.tcolor_red>,3301215
+	RETURN 1
+ENDIF
+ARGO.BOOKLINK <REF1.UID>
+IF (<ARGO.RUNEERROR> == 16)
+	SYSMESSAGELOC <def.tcolor_red>,3301235
+ELIF (<ARGO.RUNEERROR>)
+	ARGO.f_runebook_error
+ELSE
+	SYSMESSAGELOC <def.tcolor_green>,3301231
 ENDIF
 
 
+[FUNCTION f_runebook_target_copy]
+// "Kitaba kopyala": bu kitabın (REF1) kayıtları seçilen boş kitaba kopyalanır.
+REF1=<ARGS>
+IF !(<f_runebook_targetbook <REF1.UID>>)
+	RETURN 1
+ENDIF
+IF !(<ARGO>)
+	SYSMESSAGELOC <def.tcolor_red>,3301225
+	RETURN 1
+ELIF !(<ARGO.ISITEM>)
+	SYSMESSAGELOC <def.tcolor_red>,3301225
+	RETURN 1
+ELIF (<ARGO.TYPE> != t_runebook)
+	SYSMESSAGELOC <def.tcolor_red>,3301225
+	RETURN 1
+ELIF (<ARGO.UID> == <REF1.UID>)
+	SYSMESSAGELOC <def.tcolor_red>,3301254
+	RETURN 1
+ELIF !(<ARGO.f_runebook_canedit>)
+	SYSMESSAGELOC <def.tcolor_red>,3301215
+	RETURN 1
+ENDIF
+ARGO.BOOKCOPY <REF1.UID>
+IF (<ARGO.RUNEERROR> == 16)
+	SYSMESSAGELOC <def.tcolor_red>,3301235
+ELIF (<ARGO.RUNEERROR>)
+	ARGO.f_runebook_error
+ELSE
+	SYSMESSAGELOC <def.tcolor_green>,3301233
+ENDIF
 
 
+[FUNCTION f_runebook_target_page]
+// Sayfa eki (REF1) seçilen kitaba bir sayfa ekler ve harcanır.
+REF1=<ARGS>
+IF !(<REF1.ISVALID>)
+	RETURN 1
+ELIF !(<ISGM>) && !(<ISINPACK <REF1.UID>>)
+	SYSMESSAGELOC <def.tcolor_red>,3301258
+	RETURN 1
+ENDIF
+IF !(<ARGO>)
+	SYSMESSAGELOC <def.tcolor_red>,3301225
+	RETURN 1
+ELIF !(<ARGO.ISITEM>)
+	SYSMESSAGELOC <def.tcolor_red>,3301225
+	RETURN 1
+ELIF (<ARGO.TYPE> != t_runebook)
+	SYSMESSAGELOC <def.tcolor_red>,3301225
+	RETURN 1
+ELIF !(<ARGO.f_runebook_canedit>)
+	SYSMESSAGELOC <def.tcolor_red>,3301215
+	RETURN 1
+ENDIF
+ARGO.PAGEADD 1
+IF (<ARGO.RUNEERROR>)
+	ARGO.f_runebook_error
+	RETURN 1
+ENDIF
+REF1.CONSUME 1
+SYSMESSAGELOC <def.tcolor_green>,3301224,<dARGO.PAGES>
 
 
-[DIALOG D_RUNEBOOK]
-0,0
-REF99=<SRC.CTAG0.RUNEBOOK_FROM> // FROM RUNEBOOK
+//****************************************************************************
+// Dialog
+//****************************************************************************
 
-LOCAL.MAIN_X <R300,500>
-LOCAL.MAIN_Y <R200,300>
-SRC.CTAG0.RUNEBOOK_DEFAULT_DIALOG_MAIN_X=<LOCAL.MAIN_X>
-SRC.CTAG0.RUNEBOOK_DEFAULT_DIALOG_MAIN_Y=<LOCAL.MAIN_Y>
+[DIALOG d_runebook]
+// ARGN1 önce gösterilecek gump sayfası (f_runebook_open; DIALOG d_runebook,<sayfa>). Kitabın her sayfası bir gump sayfası,
+//  16'dan çok kaydı olan sayfa (RUNESPERPAGE 0 ya da 16'dan büyük) birden çok; 900 işlemler, 901 kitabın adı. Sekmeler
+//  kitabın ilk 8 sayfası, oklar bütün sayfalar. Düzenleme modu SRC'nin CTAG0.RunebookEdit'inde (kitabın UID'si).
+// Butonlar: 1xxxxxxxx Recall, 2xxxxxxxx Gate, 3xxxxxxxx kaydın ayarları, 5xxxxxxxx yukarı, 6xxxxxxxx aşağı (xxxxxxxx
+//  kaydın numarası); 1xxxxx düzenleme modu (xxxxx açık gump sayfası); 20-31 işlemler.
+<DEF.DlgStartPos>
+LOCAL.CanEdit=<f_runebook_canedit>
+LOCAL.Linked=0
+IF (<LINKID>)
+	LOCAL.Linked=1
+ENDIF
+LOCAL.Edit=0
+IF (<SRC.CTAG0.RunebookEdit> == <UID>) && (<LOCAL.CanEdit>) && !(<LOCAL.Linked>)
+	LOCAL.Edit=1
+ENDIF
+LOCAL.Html=1
+IF (<SRC.ACCOUNT.TAG0.RunebookLabels>)
+	LOCAL.Html=0
+ENDIF
+LOCAL.Pages=<PAGES>
+LOCAL.Back=<EVAL <ARGN1>>
+IF (<LOCAL.Back> < 1) || (<LOCAL.Back> >= 900)
+	LOCAL.Back=1
+ENDIF
+
+// Kitap sayfalarının ilk gump sayfaları (sekmeler için).
+LOCAL.Gps=0
+FOR P 1 <dLOCAL.Pages>
+	LOCAL.First_<dLOCAL.P>=<EVAL <LOCAL.Gps>+1>
+	LOCAL.Gps=<EVAL <LOCAL.Gps>+<f_runebook_chunks <PAGE.<dLOCAL.P>.RUNECOUNT>>>
+ENDFOR
 
 PAGE 0
-DORIGIN <DLOCAL.MAIN_X> <DLOCAL.MAIN_Y>
-GUMPPIC +0 +0 02b2f 0
-
-
-PAGE 1
-GUMPPIC +55 +30 57 0
-GUMPPICTILED +65 +30 100 15 58
-GUMPPIC +160 +30 59 0
-
-GUMPPIC +210 +30 57 0
-GUMPPICTILED +235 +30 100 15 58
-GUMPPIC +320 +30 59 0
-
-IF (<TAG0.RUNEBOOK_PAGE> >= 1)
-	IF (<TAG0.RUNEBOOK_LASTPAGE> != 1)
-		BUTTON +70 +175 08B1 08B1 1 0 10
-	ENDIF
-ELSE
-	// GUMPPIC +70 +175 08B1 38
+GUMPPIC 0 0 02b2f 0
+GUMPPIC 55 30 57 0
+GUMPPICTILED 65 30 100 15 58
+GUMPPIC 160 30 59 0
+GUMPPIC 210 30 57 0
+GUMPPICTILED 235 30 100 15 58
+GUMPPIC 320 30 59 0
+DHTMLGUMP 65 3 125 18 0 0 <DEF.CENTER><NAME><DEF.CENTERE>
+LOCAL.Info=Rune <dRUNECOUNT>
+IF (<RUNECAPACITY>)
+	LOCAL.Info=<LOCAL.Info>/<dRUNECAPACITY>
 ENDIF
-
-IF (<TAG0.RUNEBOOK_PAGE> >= 2)
-	IF (<TAG0.RUNEBOOK_LASTPAGE> != 2)
-		BUTTON +100 +175 08B2 08B2 1 0 11
-	ENDIF
-ELSE
-	// GUMPPIC +100 +175 08B2 38
+IF (<MAXCHARGES>)
+	LOCAL.Info=<LOCAL.Info> - Şarj <dCHARGES>/<dMAXCHARGES>
 ENDIF
-
-IF (<TAG0.RUNEBOOK_PAGE> >= 3)
-	IF (<TAG0.RUNEBOOK_LASTPAGE> != 3)
-		BUTTON +135 +175 08B3 08B3 1 0 12
-	ENDIF
-ELSE
-	// GUMPPIC +135 +175 08B3 38
+DHTMLGUMP 65 16 125 16 0 0 <DEF.CENTER><DEF.SMALL><LOCAL.Info><DEF.SMALLE><DEF.CENTERE>
+IF (<LINKUID>)
+	DHTMLGUMP 212 1 130 16 0 0 <DEF.SMALL>Bağlı: <UID.<LINKUID>.NAME><DEF.SMALLE>
+ELIF (<LOCAL.Linked>)
+	DHTMLGUMP 212 1 130 16 0 0 <DEF.SMALL>Bağı koptu<DEF.SMALLE>
+ELIF (<COPYOF>)
+	DHTMLGUMP 212 1 130 16 0 0 <DEF.SMALL>Kopya<DEF.SMALLE>
 ENDIF
+BUTTON 210 18 2103 2104 0 900 0
+DHTMLGUMP 222 14 55 18 0 0 İşlemler
 
-IF (<TAG0.RUNEBOOK_PAGE> >= 4)
-	IF (<TAG0.RUNEBOOK_LASTPAGE> != 4)
-		BUTTON +165 +175 08B4 08B4 1 0 13
-	ENDIF
-ELSE
-	// GUMPPIC +165 +175 08B4 38
-ENDIF
-	
-	
-IF (<TAG0.RUNEBOOK_PAGE> >= 5)
-	IF (<TAG0.RUNEBOOK_LASTPAGE> != 5)
-		BUTTON +220 +175 08B5 08B5 1 0 14
-	ENDIF
-ELSE
-	// GUMPPIC +220 +175 08B5 38
-ENDIF
-
-
-IF (<TAG0.RUNEBOOK_PAGE> >= 6)
-	IF (<TAG0.RUNEBOOK_LASTPAGE> != 6)
-		BUTTON +255 +175 08B6 08B6 1 0 15
-	ENDIF
-ELSE
-	// GUMPPIC +255 +175 08B6 38
-ENDIF
-
-
-IF (<TAG0.RUNEBOOK_PAGE> >= 7)
-	IF (<TAG0.RUNEBOOK_LASTPAGE> != 7)
-		BUTTON +290 +175 08B7 08B7 1 0 16
-	ENDIF
-ELSE
-	// GUMPPIC +290 +175 08B7 38
-ENDIF
-
-IF (<TAG0.RUNEBOOK_PAGE> >=8)
-	IF (<TAG0.RUNEBOOK_LASTPAGE> != 8)
-		BUTTON +320 +175 08B8 08B8 1 0 17
-	ENDIF
-ELSE
-	// GUMPPIC +320 +175 08B8 38
-ENDIF
-
-BUTTON +320 +8 089e 089e 1 0 18 // ++ page
-BUTTON +50 +8 089d 089d 1 0 19 // -- page
-
-IF !(<ISBLANK <REF99.TAG0.NAME>>)
-	DHTMLGUMP +98 +8 80 25 0 0 <REF99.TAG0.NAME>
-ELSE
-	DHTMLGUMP +98 +8 50 25 0 0 İsimsiz
-ENDIF
-
-DHTMLGUMP +85 +20 110 25 0 0 <def.small>Şarj: <morex>
-DHTMLGUMP +145 +20 110 25 0 0 <def.small>Mark: <rescount>
-
-IF !(<TAG0.LINK>)
-	// Diğer
-	BUTTON +210 +18 2103 2104 0 2 2 
-	DHTMLGUMP +223 +14 110 25 0 0 İşlemler
-
-	//Runebook İsim değiştir
-	BUTTON +85 +11 2103 2104 0 3 3
-ENDIF
-
-LOCAL.X = 350
-LOCAL.Y = 260
-
-IF (<LDB.CONNECTED>)
-	// LDB.Query "SELECT id, region_text FROM 'runebooks' WHERE runebook_uid='<REF99>' AND <SRC.CTAG0.Dialog.Runebook_Where> LIMIT <DTAG0.RUNEBOOK_PAGE_INDEX>,16"
-	LDB.Query "SELECT id, region_text, ordering FROM 'runebooks' WHERE runebook_uid='<REF99>' AND <SRC.CTAG0.Dialog.Runebook_Where> ORDER BY ordering ASC LIMIT <DTAG0.RUNEBOOK_PAGE_INDEX>,16"
-	
-	IF (<lDB.ROW.NUMROWS>)
-		FOR 0 <EVAL <lDB.ROW.NUMROWS>-1>
-		
-			IF !(<TAG0.LINK>)
-				// Move Up (Yukarı taşı) - İlk kayıtta (indeks 0) gözükmesin
-				IF (<DLOCAL._FOR> > 0)
-					BUTTON <EVAL (<DLOCAL.X>+<EVAL <LOCAL.MAIN_X>>)-160> <EVAL (<DLOCAL.Y>+<EVAL <LOCAL.MAIN_Y>>)-215> 2435 2436 1 0 <EVAL <dlDB.ROW.<DLOCAL._FOR>.id>+500000>
-					TOOLTIP <def.empty_cliloc2> @Yukari Tasi
-				ENDIF
-
-				// Move Down (Aşağı taşı) - Son kayıtta (indeks lDB.ROW.NUMROWS-1) gözükmesin
-				IF (<DLOCAL._FOR> < <EVAL <lDB.ROW.NUMROWS>-1>)
-					BUTTON <EVAL (<DLOCAL.X>+<EVAL <LOCAL.MAIN_X>>)-150> <EVAL (<DLOCAL.Y>+<EVAL <LOCAL.MAIN_Y>>)-215> 2437 2438 1 0 <EVAL <dlDB.ROW.<DLOCAL._FOR>.id>+400000>
-					TOOLTIP <def.empty_cliloc2> @Asagi Tasi
-				ENDIF
-				
-				BUTTON <EVAL (<DLOCAL.X>+<EVAL <LOCAL.MAIN_X>>)-180> <EVAL (<DLOCAL.Y>+<EVAL <LOCAL.MAIN_Y>>)-215> 2103 2104 1 0 <EVAL <dlDB.ROW.<DLOCAL._FOR>.id>+300000> // rename
-				TOOLTIP <def.empty_cliloc2> @Isim
-				
-				BUTTON <EVAL (<DLOCAL.X>+<EVAL <LOCAL.MAIN_X>>)-170> <EVAL (<DLOCAL.Y>+<EVAL <LOCAL.MAIN_Y>>)-215> 2103 2104 1 0 <EVAL <dlDB.ROW.<DLOCAL._FOR>.id>+200000> // cikart
-				TOOLTIP <def.empty_cliloc2> @Cikart
+// Kitabın sayfaları
+LOCAL.G=0
+FOR P 1 <dLOCAL.Pages>
+	LOCAL.Count=<PAGE.<dLOCAL.P>.RUNECOUNT>
+	LOCAL.Last=<EVAL <LOCAL.Count>-1>
+	FOR C 1 <f_runebook_chunks <dLOCAL.Count>>
+		LOCAL.G=<EVAL <LOCAL.G>+1>
+		PAGE <dLOCAL.G>
+		IF (<LOCAL.CanEdit>) && !(<LOCAL.Linked>)
+			BUTTON 275 18 2103 2104 1 0 <EVAL 100000+<LOCAL.G>>
+			IF (<LOCAL.Edit>)
+				DHTMLGUMP 287 14 55 18 0 0 Bitti
+			ELSE
+				DHTMLGUMP 287 14 55 18 0 0 Düzenle
 			ENDIF
-			
-			BUTTON <EVAL (<DLOCAL.X>+<EVAL <LOCAL.MAIN_X>>)-290> <EVAL (<DLOCAL.Y>+<EVAL <LOCAL.MAIN_Y>>)-215> 2103 2104 1 0 <EVAL <dlDB.ROW.<DLOCAL._FOR>.id>+100000> // gate
-			TOOLTIP <def.empty_cliloc2> @Gate
-			
-			BUTTON <EVAL (<DLOCAL.X>+<EVAL <LOCAL.MAIN_X>>)-300> <EVAL (<DLOCAL.Y>+<EVAL <LOCAL.MAIN_Y>>)-215> 2103 2104 1 0 <EVAL <dlDB.ROW.<DLOCAL._FOR>.id>+100> // recall
-			TOOLTIP <def.empty_cliloc2> @Recall
-			
-			IF !(STRMATCH('0','<lDB.ROW.<DLOCAL._FOR>.region_text>'))
-				DHTMLGUMP <EVAL (<DLOCAL.X>+<EVAL <LOCAL.MAIN_X>>)-280> <EVAL (<DLOCAL.Y>+<EVAL <LOCAL.MAIN_Y>>)-219> 110 17 0 0 <def.L1>basefont color=#202060<def.R1><lDB.ROW.<DLOCAL._FOR>.region_text>
+		ENDIF
+		IF (<LOCAL.G> > 1)
+			BUTTON 50 8 089d 089d 0 <EVAL <LOCAL.G>-1> 0
+		ENDIF
+		IF (<LOCAL.G> < <LOCAL.Gps>)
+			BUTTON 321 8 089e 089e 0 <EVAL <LOCAL.G>+1> 0
+		ENDIF
+		FOR T 1 <MIN <dLOCAL.Pages>,8>
+			IF (<LOCAL.T> != <LOCAL.P>)
+				BUTTON <ARRAY 70,100,135,165,220,255,290,320,<dLOCAL.T>> 175 <EVAL 08b0+<LOCAL.T>> <EVAL 08b0+<LOCAL.T>> 0 <dLOCAL.First_<dLOCAL.T>> 0
 			ENDIF
-			
-			LOCAL.Y +=15
-			
-			IF (<LOCAL.Y> > 370)
-				LOCAL.X +=160
-				LOCAL.Y=260
-			ENDIF
-			
 		ENDFOR
-	ENDIF
-ENDIF
-
-
-
+		IF (<LOCAL.Pages> > 8)
+			DHTMLGUMP 178 172 32 18 0 0 <DEF.CENTER><dLOCAL.P><DEF.CENTERE>
+		ENDIF
+		IF (<LOCAL.Count> == 0)
+			IF (<LOCAL.CanEdit>) && !(<LOCAL.Linked>)
+				DHTMLGUMP 55 60 125 90 0 0 <DEF.CENTER>Bu sayfa boş.<DEF.BR><DEF.BR>Rune'u kitabın üstüne bırak ya da İşlemler'den ekle.<DEF.CENTERE>
+			ELSE
+				DHTMLGUMP 55 60 125 90 0 0 <DEF.CENTER>Bu sayfa boş.<DEF.CENTERE>
+			ENDIF
+		ENDIF
+		FOR R 0 15
+			LOCAL.I=<EVAL ((<LOCAL.C>-1)*16)+<LOCAL.R>>
+			IF (<LOCAL.I> < <LOCAL.Count>)
+				LOCAL.Id=<PAGE.<dLOCAL.P>.RUNE.<dLOCAL.I>.ID>
+				LOCAL.X=<EVAL 50+((<LOCAL.R>/8)*160)>
+				LOCAL.Y=<EVAL 45+((<LOCAL.R>%8)*15)>
+				IF (<LOCAL.Edit>)
+					IF (<LOCAL.P> > 1) || (<LOCAL.I> > 0)
+						BUTTON <dLOCAL.X> <dLOCAL.Y> 2435 2436 1 0 <EVAL 500000000+<LOCAL.Id>>
+						TOOLTIP <def.empty_cliloc2> @Yukari
+					ENDIF
+					IF (<LOCAL.P> < <LOCAL.Pages>) || (<LOCAL.I> < <LOCAL.Last>)
+						BUTTON <EVAL <LOCAL.X>+10> <dLOCAL.Y> 2437 2438 1 0 <EVAL 600000000+<LOCAL.Id>>
+						TOOLTIP <def.empty_cliloc2> @Asagi
+					ENDIF
+					BUTTON <EVAL <LOCAL.X>+20> <dLOCAL.Y> 2103 2104 1 0 <EVAL 300000000+<LOCAL.Id>>
+					TOOLTIP <def.empty_cliloc2> @Ayarlar
+					LOCAL.LX=<EVAL <LOCAL.X>+32>
+					LOCAL.LW=98
+				ELSE
+					BUTTON <dLOCAL.X> <dLOCAL.Y> 2103 2104 1 0 <EVAL 100000000+<LOCAL.Id>>
+					TOOLTIP <def.empty_cliloc2> @Recall
+					BUTTON <EVAL <LOCAL.X>+10> <dLOCAL.Y> 2103 2104 1 0 <EVAL 200000000+<LOCAL.Id>>
+					TOOLTIP <def.empty_cliloc2> @Gate Travel
+					LOCAL.LX=<EVAL <LOCAL.X>+22>
+					LOCAL.LW=108
+				ENDIF
+				// Varsayılan kayıt * ile. Etiket LOCAL'e alınmaz: rakamlardan oluşan ad sayı olur, boş LOCAL 0 okunur.
+				IF (<LOCAL.Html>)
+					LOCAL.Col=<RUNEID.<dLOCAL.Id>.HTMLCOLOR>
+					IF (<ISBLANK <LOCAL.Col>>)
+						LOCAL.Col=#202060
+					ENDIF
+					IF (<RUNEID.<dLOCAL.Id>.ISDEFAULT>)
+						DHTMLGUMP <dLOCAL.LX> <EVAL <LOCAL.Y>-4> <dLOCAL.LW> 18 0 0 <def.L1>basefont color=<LOCAL.Col><def.R1>* <RUNEID.<dLOCAL.Id>.LABEL>
+					ELSE
+						DHTMLGUMP <dLOCAL.LX> <EVAL <LOCAL.Y>-4> <dLOCAL.LW> 18 0 0 <def.L1>basefont color=<LOCAL.Col><def.R1><RUNEID.<dLOCAL.Id>.LABEL>
+					ENDIF
+				ELIF (<RUNEID.<dLOCAL.Id>.ISDEFAULT>)
+					DCROPPEDTEXT <dLOCAL.LX> <EVAL <LOCAL.Y>-3> <dLOCAL.LW> 18 <RUNEID.<dLOCAL.Id>.HUE> * <RUNEID.<dLOCAL.Id>.LABEL>
+				ELSE
+					DCROPPEDTEXT <dLOCAL.LX> <EVAL <LOCAL.Y>-3> <dLOCAL.LW> 18 <RUNEID.<dLOCAL.Id>.HUE> <RUNEID.<dLOCAL.Id>.LABEL>
+				ENDIF
+			ENDIF
+		ENDFOR
+	ENDFOR
+ENDFOR
 
 // İşlemler
-PAGE 2
-IF (<ISBLANK <TAG0.LINK>>)
-	// BUTTON +60 +18 2103 2104 1 0 5
-	// DHTMLGUMP +80 +15 110 25 0 0 Çoğalt
-		
-	BUTTON +70 +20 2103 2104 0 3 3 // Page
-	DHTMLGUMP +80 +18 110 25 0 0 Runebook Adı
-			
-	BUTTON +70 +40 2103 2104 1 0 20 // Button
-	DHTMLGUMP +80 +38 110 25 0 0 Rune Ekle
-				
-	BUTTON +70 +60 2103 2104 1 0 21 // Button
-	DHTMLGUMP +80 +58 110 25 0 0 Şarj et (<MOREX>)
-	
-	BUTTON +70 +80 2103 2104 1 0 22 // Button
-	DHTMLGUMP +80 +78 110 25 0 0 Bağla
-		
-	BUTTON +70 +100 2103 2104 0 4 4  // Page
-	DHTMLGUMP +80 +98 110 25 0 0 Bağlı Runebooklar
-		
-	BUTTON +70 +120 2103 2104 1 0 23 // Button
-	DHTMLGUMP +80 +118 110 25 0 0 Çoğalt
-	
-	BUTTON +70 +140 2103 2104 1 0 24 // Button
-	DHTMLGUMP +80 +138 110 25 0 0 Boşalt
-	
-	BUTTON +70 +160 2103 2104 1 0 25// Button
-	DHTMLGUMP +80 +158 150 25 0 0 Dışa aktar
-	
-	BUTTON +70 +180 2103 2104 1 0 26 // Button
-	DHTMLGUMP +80 +178 150 25 0 0 İçe aktar
-	
+PAGE 900
+LOCAL.LY=40
+LOCAL.RY=40
+IF (<LOCAL.CanEdit>) && !(<LOCAL.Linked>)
+	BUTTON 55 <EVAL <LOCAL.LY>+4> 2103 2104 1 0 20
+	DHTMLGUMP 68 <dLOCAL.LY> 120 18 0 0 Rune ekle
+	LOCAL.LY=<EVAL <LOCAL.LY>+18>
+	BUTTON 55 <EVAL <LOCAL.LY>+4> 2103 2104 1 0 21
+	DHTMLGUMP 68 <dLOCAL.LY> 120 18 0 0 Çantadakileri ekle
+	LOCAL.LY=<EVAL <LOCAL.LY>+18>
+	BUTTON 55 <EVAL <LOCAL.LY>+4> 2103 2104 1 0 22
+	DHTMLGUMP 68 <dLOCAL.LY> 120 18 0 0 Hepsini çantaya çıkar
+	LOCAL.LY=<EVAL <LOCAL.LY>+18>
+	BUTTON 55 <EVAL <LOCAL.LY>+4> 2103 2104 1 0 28
+	IF (<SRC.CTAG0.RunebookClear> == <UID>)
+		DHTMLGUMP 68 <dLOCAL.LY> 120 18 0 0 <def.L1>basefont color=#8b0000<def.R1>Emin misin? Tekrar bas
+	ELSE
+		DHTMLGUMP 68 <dLOCAL.LY> 120 18 0 0 Hepsini sil
+	ENDIF
+	LOCAL.LY=<EVAL <LOCAL.LY>+18>
+	BUTTON 215 <EVAL <LOCAL.RY>+4> 2103 2104 1 0 24
+	DHTMLGUMP 228 <dLOCAL.RY> 115 18 0 0 Kitap bağla
+	LOCAL.RY=<EVAL <LOCAL.RY>+18>
+	BUTTON 215 <EVAL <LOCAL.RY>+4> 2103 2104 1 0 25
+	DHTMLGUMP 228 <dLOCAL.RY> 115 18 0 0 Kitaba kopyala
+	LOCAL.RY=<EVAL <LOCAL.RY>+18>
+ELIF (<LOCAL.Linked>)
+	DHTMLGUMP 55 <dLOCAL.LY> 125 54 0 0 Bu kitap başka bir kitaba bağlı: onun yerlerini gösterir, kendi yerleri değişmez.
+	LOCAL.LY=<EVAL <LOCAL.LY>+58>
 ENDIF
-
-
-// Runebook Rename
-PAGE 3
-RESIZEPIC +55 +30 3000 130 22 
-
-DTEXT +55 +10 0 Runebook adını giriniz:
-
-BUTTON +55 +63 2103 2104 1 0 30
-DTEXT +65 +60 <def.tcolor_text> Tamam
-
-BUTTON +110 +63 2103 2104 1 0 31 
-DTEXT +120 +60 <def.tcolor_text> Iptal
-
-BUTTON +150 +63 2103 2104 1 0 32
-DTEXT +160 +60 <def.tcolor_text> Reset
-
-IF (<ISBLANK <TAG0.NAME>>)
-	DTEXTENTRYLIMITED +60 +35 160 25 0 0 16 <NAME>
+IF (<LOCAL.CanEdit>) && (<MAXCHARGES>)
+	BUTTON 55 <EVAL <LOCAL.LY>+4> 2103 2104 1 0 23
+	DHTMLGUMP 68 <dLOCAL.LY> 120 18 0 0 Şarj et (<dCHARGES>/<dMAXCHARGES>)
+	LOCAL.LY=<EVAL <LOCAL.LY>+18>
+ENDIF
+IF (<LOCAL.CanEdit>)
+	BUTTON 215 <EVAL <LOCAL.RY>+4> 2103 2104 0 901 0
+	DHTMLGUMP 228 <dLOCAL.RY> 115 18 0 0 Adını değiştir
+	LOCAL.RY=<EVAL <LOCAL.RY>+18>
+	IF (<LOCAL.Linked>)
+		BUTTON 215 <EVAL <LOCAL.RY>+4> 2103 2104 1 0 26
+		DHTMLGUMP 228 <dLOCAL.RY> 115 18 0 0 Bağı kaldır
+		LOCAL.RY=<EVAL <LOCAL.RY>+18>
+	ENDIF
+ENDIF
+BUTTON 215 <EVAL <LOCAL.RY>+4> 2103 2104 1 0 27
+IF (<LOCAL.Html>)
+	DHTMLGUMP 228 <dLOCAL.RY> 115 18 0 0 Yazı: HTML
 ELSE
-	DTEXTENTRYLIMITED +60 +35 160 25 0 0 16 <TAG.NAME>
+	DHTMLGUMP 228 <dLOCAL.RY> 115 18 0 0 Yazı: düz
 ENDIF
+LOCAL.RY=<EVAL <LOCAL.RY>+18>
+IF (<LINKCOUNT>)
+	DHTMLGUMP 215 <dLOCAL.RY> 125 18 0 0 <DEF.SMALL>Bu kitaba bağlı: <dLINKCOUNT> kitap<DEF.SMALLE>
+	LOCAL.RY=<EVAL <LOCAL.RY>+18>
+ENDIF
+BUTTON 215 150 2103 2104 0 <dLOCAL.Back> 0
+DHTMLGUMP 228 146 115 18 0 0 Geri
 
-
-
-// Bağlı Runebooklar
-PAGE 4
-
+// Kitabın adı
+PAGE 901
+DHTMLGUMP 55 40 130 18 0 0 Runebook'un adı:
+RESIZEPIC 55 60 3000 130 24
+DTEXTENTRYLIMITED 60 62 120 20 0 2 25 <NAME>
+BUTTON 55 95 2103 2104 1 0 30
+DHTMLGUMP 68 91 115 18 0 0 Kaydet
+BUTTON 55 113 2103 2104 1 0 31
+DHTMLGUMP 68 109 115 18 0 0 Sıfırla
+BUTTON 55 131 2103 2104 0 900 0
+DHTMLGUMP 68 127 115 18 0 0 Geri
 
 
 [DIALOG d_runebook PREBUTTON]
-IF (<SRC.FLAGS>&STATF_FREEZE)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300415
+IF (<ARGN1> == 0)
+	RETURN 0
+ENDIF
+IF !(<ISITEM>)
 	RETURN 1
-	
-ELSEIF (<SRC.FLAGS>&Statf_Stone)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300415
-	RETURN 1
-	
-ELSEIF (<SRC.FLAGS>&statf_dead)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300415
-	RETURN 1
-	
-ELSEIF (<SRC.ISUSESKILL Magery>)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,600122 // "Büyü yaparken bu işlemi yapamazsınız."
-	RETURN 1
-	
-ELSEIF (<SRC.ISUSESKILL Necromancy>)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,600122 // "Büyü yaparken bu işlemi yapamazsınız."
+ELIF (<TYPE> != t_runebook)
 	RETURN 1
 ENDIF
+IF (<ARGN1> != 28)
+	SRC.CTAG0.RunebookClear=
+ENDIF
+// Recall, Gate ve yazı biçimi kitabı değiştirmez; gerisi değiştirir.
+LOCAL.Edit=1
+IF (<ARGN1> == 27)
+	LOCAL.Edit=0
+ELIF (<ARGN1> >= 100000000) && (<ARGN1> < 300000000)
+	LOCAL.Edit=0
+ENDIF
+RETURN <f_runebook_refuse <dLOCAL.Edit>>
 
 
 [DIALOG d_runebook BUTTON]
-// Page 1
-// Runebook: Go Page
-ON=10,17
-TAG0.RUNEBOOK_LASTPAGE <EVAL <DARGN>-9>
-MORE2=
-IF (<DTAG0.RUNEBOOK_PAGE> < <DTAG0.RUNEBOOK_LASTPAGE>)
-	SRC.SYSMESSAGELOC 0,3300416
-	TAG0.RUNEBOOK_LASTPAGE = <eval <DTAG0.RUNEBOOK_PAGE>>
-	DCLICK
-	RETURN 1
-ENDIF
-TAG0.RUNEBOOK_PAGE_INDEX <EVAL (<TAG0.RUNEBOOK_LASTPAGE>*18)-18>
-DIALOGCLOSE D_RUNEBOOK
-DIALOG D_RUNEBOOK
-SRC.SYSMESSAGELOC <def.tcolor_text>,3300417,<DTAG0.RUNEBOOK_LASTPAGE>
-
-
-
-// Runebook: Sayfa Ileri
-ON=18
-TAG0.RUNEBOOK_LASTPAGE +=1
-MORE2=
-IF (<DTAG0.RUNEBOOK_PAGE> < <DTAG0.RUNEBOOK_LASTPAGE>)
-	SRC.SYSMESSAGELOC 0,3300416
-	TAG0.RUNEBOOK_LASTPAGE = <eval <DTAG0.RUNEBOOK_PAGE>>
-ELSE
-	TAG0.RUNEBOOK_PAGE_INDEX +=18
-	SRC.SYSMESSAGELOC <def.tcolor_text>,3300418,<DTAG0.RUNEBOOK_LASTPAGE>
-ENDIF
-DCLICK
-
-
-// Runebook: Sayfa Geri
-ON=19
-MORE2=
-IF (<TAG0.RUNEBOOK_LASTPAGE> <= 1)
-	TAG0.RUNEBOOK_LASTPAGE=1
-ELSE
-	TAG0.RUNEBOOK_LASTPAGE -=1
-ENDIF
-
-IF (<TAG0.RUNEBOOK_PAGE_INDEX> > 0)
-	TAG0.RUNEBOOK_PAGE_INDEX -=18
-ELSE
-	TAG0.RUNEBOOK_PAGE_INDEX 0
-ENDIF
-DCLICK
-SRC.SYSMESSAGELOC <def.tcolor_text>,3300419,<DTAG0.RUNEBOOK_LASTPAGE>
-
-
-// Page 2
-
-// Runebook: Rune Ekle
-ON=20
-IF !(<TOPOBJ.UID> == <SRC.UID>)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300420
-	RETURN 1
-ENDIF
-MORE2=1
-TARGET 
-SRC.SYSMESSAGELOC <def.tcolor_text>,3300421
-SRC.SYSMESSAGELOC <def.tcolor_yellow>,3300422
-RETURN 1
-
-// Runebook: Sarj et
-ON=21
-MORE2=1
-TARGET Lutfen sarj etmek uzere kullanacaginiz bir recall scroll secin.
-
-
-// Runebook: Bağla
-ON=22
-IF !(<RESCOUNT>)
-	SRC.SYSMESSAGELOC <def.tcolor_text>,3300423
-	RETURN 1
-ELSEIF !(<ISBLANK <TAG0.COPY>>)
-	SRC.SYSMESSAGELOC <def.tcolor_text>,3300424
-	RETURN 1
-ENDIF
-MORE2=3 // link
-TARGET
-SRC.SYSMESSAGELOC <def.tcolor_text>,3300425
-DIALOGCLOSE D_RUNEBOOK
-DIALOG D_RUNEBOOK
-
-
-// Runebook: Çoğalt
-ON=23
-MORE2=2 // cogalt
-TARGET
-SRC.SYSMESSAGELOC <def.tcolor_text>,3300426
-DIALOGCLOSE D_RUNEBOOK
-DIALOG D_RUNEBOOK
-
-
-// Runebook: Bosalt
-ON=24
-MORE2=
-IF !(<RESCOUNT>)
-	SRC.SYSMESSAGELOC <def.tcolor_text>,3300427
-	RETURN 1
-ENDIF
-EMPTY
-SRC.SYSMESSAGELOC <def.tcolor_text>,3300428
-DIALOGCLOSE D_RUNEBOOK
-DIALOG D_RUNEBOOK
-
-
-// Runebook: Disa aktar
-ON=25
-MORE2=
-
-DIALOGCLOSE D_RUNEBOOK
-DIALOG D_RUNEBOOK
-
-// Runebook: Ice aktar
-ON=26
-MORE2=
-DIALOGCLOSE D_RUNEBOOK
-DIALOG D_RUNEBOOK
-
-
-
-// Page 3
-// Runebook: Rename Apply
-ON=30
-IF !(<TOPOBJ.UID> == <SRC.UID>)
-	SRC.SYSMESSAGELOC 0,3300429
-	RETURN 1
-ELSEIF (<ISEMPTY <ARGTXT[0]>>)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300090,<def.systxt_only_empty>
-	RETURN 1
-ELSEIF (<ISBADCHAR <ARGTXT[0]>>)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300090,<def.systxt_using_bad>
-	RETURN 1
-ELSEIF (<ISBLANK <ARGTXT[0]>>)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300090,<def.systxt_only_empty>
-	RETURN 1
-ELSEIF !(<ISALPHANUMERIC <ARGTXT[0]>>)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300090,<DEF.systxt_only_str_or_int>
-	RETURN 1
-ELSEIF (<EVAL STRLEN(<ARGTXT[0]>)> < 3) || (<EVAL STRLEN(<ARGTXT[0]>)> > 25)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300430
-	RETURN 1
-ENDIF
-TAG.NAME=<ARGTXT[0]>
-MORE2=
-SRC.SYSMESSAGELOC 0,3300431
-DIALOGCLOSE d_runebook
-DIALOG d_runebook, 3
-
-
-// Runebook: Rename Cancel
-ON=31
-MORE2=
-DIALOGCLOSE d_runebook
-DIALOG d_runebook, 3
-
-
-// Runebook: Rename Reset
-ON=32
-IF !(<TOPOBJ.UID> == <SRC.UID>)
-	SRC.SYSMESSAGELOC 0,3300429
-	RETURN 1
-ENDIF
-MORE2=
-TAG.NAME=
-SRC.SYSMESSAGELOC <def.tcolor_text>,3300432
-DIALOGCLOSE d_runebook
-DIALOG d_runebook, 3
-
-
-
-
-
-
-// Rune: Recall
-ON=100,99999
-MORE2=
-IF (<SRC.MAGERY> < 250)
-	SRC.SYSMESSAGELOC 0,3300433
-	SRC.SOUND=92
-	RETURN 1
-ENDIF
-IF (<SRC.MANA> < 15)
-	SRC.SOUND=92
-	SRC.SYSMESSAGELOC 0,3300434
-	RETURN 1
-ENDIF
-
-IF (<LDB.CONNECTED>)	
-	LDB.Query "SELECT id, rune_uid, rune_morep FROM 'runebooks' WHERE id='<eval <DARGN>-100>'"
-	
-	IF (<LDB.ROW.NUMROWS>)
-
-		IF (<MOREX> > 0)
-			MOREX -=1
-			SRC.MANA -=15
-
-		ELSEIF (<SRC.RESTEST 1 i_reag_black_pearl>) && (<SRC.RESTEST 1 i_reag_mandrake_root>) && (<SRC.RESTEST 1 i_reag_blood_moss>)
-			IF (<SRC.MAGERY> < 400)
-				SRC.SYSMESSAGELOC 0,3300435
-				SRC.SOUND=92
-				RETURN 1
-			ENDIF
-			SRC.MANA -=15
-			SRC.CONSUME 1 I_REAG_BLACK_PEARL
-			SRC.CONSUME 1 I_REAG_BLOOD_MOSS
-			SRC.CONSUME 1 I_REAG_MANDRAKE_ROOT
-		ELSE
-			SRC.SYSMESSAGELOC 0,3300436
-			SRC.SOUND 92
-			RETURN 1
-		ENDIF
-
-		REF1=<LDB.ROW.0.rune_uid>
-				
-		IF (<TAG0.LINK>)
-			EMPTY
-			SERV.NEWITEM I_RUNE_MARKER
-			NEW.CONT <UID>
-			NEW.MOREP <REF1.MOREP>
-			REF1=<NEW>
-		ENDIF
-		
-		IF !(<REF1.TYPE> == T_RUNE)
-			DB.EXECUTE "DELETE FROM 'runebooks' WHERE runebook_uid='<UID>' AND id='<eval <DARGN>-100>'"
-			
-			SERV.NEWITEM I_RUNE_MARKER
-			NEW.CONT <UID>
-			NEW.MOREP <LDB.ROW.0.rune_morep>
-			NEW.MORE2=1
-			REF1=<NEW>
-			
-			LDB.Query "SELECT id FROM 'runebooks' WHERE runebook_uid='<UID>' AND rune_uid='<ref1>'"
-			IF (<LDB.ROW.NUMROWS>)
-				LDB.EXECUTE "UPDATE 'runebooks' SET rune_uid="<REF1>", rune_duid='<DREF1>', rune_name="<StrReplaceSql <REF1.NAME>>", rune_morep="<REF1.MOREP>", rune_morex="<REF1.MOREX>", rune_morey="<REF1.MOREY>", rune_morez="<REF1.MOREZ>", rune_morem="<REF1.MOREM>", region_name="<StrReplaceSql <SERV.MAP(<REF1.MOREX>,<REF1.MOREY>,<REF1.MOREZ>,<REF1.MOREM>).REGION.NAME>>", region_text="<StrReplaceSql <SERV.MAP(<REF1.MOREX>,<REF1.MOREY>,<REF1.MOREZ>,<REF1.MOREM>).REGION.NAME>>", page="<dTAG0.RUNEBOOK_LASTPAGE>", ordering="0" WHERE id='<LDB.ROW.0.id>'"
-			ELSE
-				LDB.EXECUTE INSERT INTO 'runebooks' (runebook_uid, runebook_duid, rune_uid, rune_duid, rune_name, rune_morep, rune_morex, rune_morey, rune_morez, rune_morem, region_name, region_text, page, ordering) VALUES ('<UID>','<DUID>','<REF1>','<DREF1>','<StrReplaceSql <REF1.NAME>>','<REF1.MOREP>','<REF1.MOREX>','<REF1.MOREY>','<REF1.MOREZ>','<REF1.MOREM>','<StrReplaceSql <SERV.MAP(<REF1.MOREX>,<REF1.MOREY>,<REF1.MOREZ>,<REF1.MOREM>).REGION.NAME>>','<StrReplaceSql <SERV.MAP(<REF1.MOREX>,<REF1.MOREY>,<REF1.MOREZ>,<REF1.MOREM>).REGION.NAME>>','<DTAG0.RUNEBOOK_LASTPAGE>','0')
-			ENDIF
-			// SRC.SYSMESSAGELOC <def.tcolor_red>,<def.empty_cliloc2>, Bu slotta geçerli bir rune bulunamadı!
-		ENDIF
-		IF (<REF1.TYPE> == T_RUNE)
-			SRC.ACTDIFF=<ddef.SKILL_ACTION_DIFF_NOFAIL>
-			SRC.EVENTS +e_runebook_casts
-			REF1.MORE1 65000
-			SRC.ACTARG1 = 32      
-			SRC.ACT = <REF1>
-			SRC.ACTPRV = <SRC>
-			SRC.ACTP = <REF1.MOREX>,<REF1.MOREY>,<REF1.MOREZ>,<REF1.MOREM>
-			SRC.ACTION = 25	
-			SRC.ACTDIFF=<ddef.SKILL_ACTION_DIFF_NOFAIL>
-		ELSE
-			SRC.SYSMESSAGELOC <def.tcolor_red>,3300437
-		ENDIF
-
-	ELSE
-		SRC.SYSMESSAGELOC <def.tcolor_red>,3300437
-	ENDIF
-ENDIF
-
-
-
-// Rune: Gate
-ON=100000,199999
-MORE2=
-IF !(<SRC.REGION.FLAGS>&region_flag_house)
-	IF (<SRC.REGION.FLAGS>&0e)
-		SRC.SYSMESSAGELOC 0,3300438
-		RETURN 1
-	ENDIF
-ENDIF
-IF (<SRC.MAGERY> < 750)
-	SRC.SYSMESSAGELOC 0,3300439
-	SRC.SOUND=92
-	RETURN 1
-ENDIF
-IF (<SRC.MANA> < 40)
-	SRC.SOUND=92
-	SRC.SYSMESSAGELOC 0,3300440
-	RETURN 1
-ENDIF
-IF !(<SRC.RESTEST 1 i_reag_mandrake_root>) || !(<SRC.RESTEST 1 i_reag_sulfur_ash>) || !(<SRC.RESTEST 1 i_reag_black_pearl>)
-	SRC.SYSMESSAGELOC 0,3300441
-	SRC.SOUND=92
-	RETURN 1
-ENDIF
-
-
-IF (<LDB.CONNECTED>)	
-	LDB.Query "SELECT id, rune_uid FROM 'runebooks' WHERE id='<eval <DARGN>-100000>'"
-	IF (<LDB.ROW.NUMROWS>)
-		REF1=<LDB.ROW.0.rune_uid>
-		IF (<TAG0.LINK>)
-			EMPTY
-			SERV.NEWITEM I_RUNE_MARKER
-			NEW.CONT <UID>
-			NEW.MOREP <REF1.MOREP>
-			NEW.MORE2=1
-			REF1=<NEW>
-		ENDIF
-		IF (<REF1>) && (<REF1.TYPE> == T_RUNE)
-			SRC.ACTDIFF=<ddef.SKILL_ACTION_DIFF_NOFAIL>
-			SRC.EVENTS +e_runebook_casts
-			REF1.MORE1 65000
-			SRC.ACTARG1 = 52      
-			SRC.ACT = <REF1>
-			SRC.ACTPRV = <SRC>
-			SRC.ACTP = <REF1.MOREX>,<REF1.MOREY>,<REF1.MOREZ>,<REF1.MOREM>
-			SRC.ACTION = 25	
-			SRC.ACTDIFF=<ddef.SKILL_ACTION_DIFF_NOFAIL>
-			
-			SRC.MANA -=40
-			SRC.CONSUME 1 i_reag_black_pearl
-			SRC.CONSUME 1 i_reag_mandrake_root
-			SRC.CONSUME 1 i_reag_sulfur_ash
-
-		ELSE
-			SRC.SYSMESSAGELOC <def.tcolor_red>,3300437
-		ENDIF
-	ELSE
-		SRC.SYSMESSAGELOC <def.tcolor_red>,3300437
-	ENDIF
-ENDIF
-
-
-
-
-
-
-
-
-// Rune: Cikart
-ON=200000 299999
-IF (<LDB.CONNECTED>)	
-	LDB.Query "SELECT id, rune_uid FROM 'runebooks' WHERE id='<eval <DARGN>-200000>'"
-	IF (<LDB.ROW.NUMROWS>)
-		REF1=<LDB.ROW.0.rune_uid>
-		IF (<REF1>) && (<REF1.TYPE> == T_RUNE)
-			// SRC.SYSMESSAGELOC <def.tcolor_green>,<def.empty_cliloc2>, [Runebook] Rune/Slot Çıkart - Slot:<ldb.row.0.id>
-			
-			LDB.EXECUTE "UPDATE 'runebooks' SET rune_uid=NULL, rune_duid=NULL, rune_name=NULL, rune_morep=NULL, rune_morex=NULL, rune_morey=NULL, rune_morez=NULL, rune_morem=NULL, region_name=NULL, region_text=NULL, page=NULL, ordering=NULL WHERE id='<EVAL <DARGN>-200000>'"
-			
-			REF1.CONT=<SRC.FINDLAYER.21>
-			REF1.EVENTS -ei_runebook_rune
-			REF1.UPDATEX
-			UPDATEX
-			MORE2=
-			SRC.DCLICK <UID>
-		ELSE
-			SRC.SYSMESSAGELOC <def.tcolor_red>,3300437
-		ENDIF
-	ELSE
-		SRC.SYSMESSAGELOC <def.tcolor_red>,3300437
-	ENDIF
-ENDIF
-
-
-
-
-// Rune: Rename
-ON=300000 399999
-MORE2=
-IF !(<TOPOBJ.UID> == <SRC.UID>)
-	SRC.SYSMESSAGELOC 0,3300429
-	RETURN 1
-ENDIF
-IF (<LDB.CONNECTED>)	
-	LDB.Query "SELECT id, rune_uid FROM 'runebooks' WHERE id='<eval <DARGN>-300000>'"
-	IF (<LDB.ROW.NUMROWS>)
-		REF1=<LDB.ROW.0.rune_uid>
-		IF (<REF1.ISVALID>) && (<REF1.TYPE> == T_RUNE)
-			DIALOGCLOSE D_RUNEBOOK
-			DIALOG D_RUNEBOOK
-						
-			REF1.DIALOGCLOSE D_RUNEBOOK_LOCALNAME
-			REF1.DIALOG D_RUNEBOOK_LOCALNAME
-		ELSE
-			SRC.SYSMESSAGELOC <def.tcolor_red>,3300437
-		ENDIF
-
-	ELSE
-		SRC.SYSMESSAGELOC <def.tcolor_red>,3300437
-	ENDIF
-ENDIF
-
-// Rune: Move Down
-ON=400000,499999
-MORE2=
-IF !(<TOPOBJ.UID> == <SRC.UID>)
-    SRC.SYSMESSAGELOC 0,3300429
-    RETURN 1
-ENDIF
-LOCAL.RUNE_ID = <EVAL <DARGN>-400000>
-
-IF (<LDB.CONNECTED>)
-    // 1. Seçilen Runeyi getir
-    LDB.Query "SELECT id, IFNULL(ordering, 0) as ord, page FROM 'runebooks' WHERE runebook_uid='<UID>' AND id='<dLOCAL.RUNE_ID>'"
-    IF (<LDB.ROW.NUMROWS>)
-        LOCAL.CUR_ORD = <LDB.ROW.0.ord>
-        LOCAL.PAGE = <LDB.ROW.0.page>
-        
-        // 2. Bir sonraki (aşağıdaki) runeyi bul
-        LDB.Query "SELECT id, IFNULL(ordering, 0) as ord FROM 'runebooks' WHERE runebook_uid='<UID>' AND page='<dLOCAL.PAGE>' AND IFNULL(ordering, 0) > <dLOCAL.CUR_ORD> ORDER BY ord ASC LIMIT 1"
-        IF (<LDB.ROW.NUMROWS>)
-            LOCAL.NEXT_ID = <LDB.ROW.0.id>
-            LOCAL.NEXT_ORD = <LDB.ROW.0.ord>
-        
-            // 3. Yer değiştir
-            LDB.EXECUTE "UPDATE 'runebooks' SET ordering='<dLOCAL.NEXT_ORD>' WHERE id='<dLOCAL.RUNE_ID>'"
-            LDB.EXECUTE "UPDATE 'runebooks' SET ordering='<dLOCAL.CUR_ORD>' WHERE id='<dLOCAL.NEXT_ID>'"
-        ENDIF
-    ENDIF
-ENDIF
-DIALOGCLOSE D_RUNEBOOK
-DIALOG D_RUNEBOOK
-RETURN 1
-	
-// Rune: Move Up
-ON=500000 599999
-MORE2=
-IF !(<TOPOBJ.UID> == <SRC.UID>)
-    SRC.SYSMESSAGELOC 0,3300429
-    RETURN 1
-ENDIF
-LOCAL.RUNE_ID = <EVAL <DARGN>-500000>
-
-IF (<LDB.CONNECTED>)
-    LDB.Query "SELECT id, IFNULL(ordering, 0) as ord, page FROM 'runebooks' WHERE runebook_uid='<UID>' AND id='<dLOCAL.RUNE_ID>'"
-    IF (<LDB.ROW.NUMROWS>)
-        LOCAL.CUR_ORD = <LDB.ROW.0.ord>
-        LOCAL.PAGE = <LDB.ROW.0.page>
-        
-        // DÜZELTME: Bir önceki (yukarıdaki) runeyi bulmak için DESC (büyükten küçüğe) kullanmalıyız
-        LDB.Query "SELECT id, IFNULL(ordering, 0) as ord FROM 'runebooks' WHERE runebook_uid='<UID>' AND page='<dLOCAL.PAGE>' AND IFNULL(ordering, 0) < <dLOCAL.CUR_ORD> ORDER BY ord DESC LIMIT 1"
-        IF (<LDB.ROW.NUMROWS>)
-            LOCAL.PREV_ID = <LDB.ROW.0.id>
-            LOCAL.PREV_ORD = <LDB.ROW.0.ord>
-            
-            // Yer değiştir
-            LDB.EXECUTE "UPDATE 'runebooks' SET ordering='<dLOCAL.PREV_ORD>' WHERE id='<dLOCAL.RUNE_ID>'"
-            LDB.EXECUTE "UPDATE 'runebooks' SET ordering='<dLOCAL.CUR_ORD>' WHERE id='<dLOCAL.PREV_ID>'"
-        ENDIF
-    ENDIF
-ENDIF
-DIALOGCLOSE D_RUNEBOOK
-DIALOG D_RUNEBOOK
-RETURN 1
-
-
-
-
-
-[DIALOG d_runebook_localname]       
-<DEF.DSP>
-DORIGIN 30 30
-
-RESIZEPIC +0 +0 5054 310 120
-RESIZEPIC +10 +10 3000 290 100
-
-DTEXT +20 +20 0 Yeni isim ne olsun?  
-
-IF (<LDB.CONNECTED>)	
-	LDB.Query "SELECT id, region_text FROM 'runebooks' WHERE rune_uid='<UID>'"
-	IF (<lDB.ROW.NUMROWS>)
-		RESIZEPIC +20 +40 3000 270 22
-		DTEXTENTRYLIMITED +25 +45 253 25 0 0 25 <ldb.row.0.region_text>
-		
-		BUTTON +20 +80 4005 4007 1 0 1
-		DTEXT +50 +80 <def.tcolor_text> Tamam
-
-		BUTTON +120 +80 4005 4007 1 0 2
-		DTEXT +150 +80 <def.tcolor_text> Reset
-
-	ENDIF
-ENDIF
-
-BUTTON +220 +80 4005 4007 1 0 3
-DTEXT +250 +80 <def.tcolor_text> Iptal  
-
-[DIALOG d_runebook_localname BUTTON]
-// Apply
-ON=1
-
-IF (<ISBADCHAR <ARGTXT[0]>>)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300442
-	RETURN 1
-ELSEIF (<ISBLANK <ARGTXT[0]>>)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300323
-	RETURN 1
-// ELSEIF !(<ISALPHANUMERIC <ARGTXT[0]>>)
-	// SRC.SYSMESSAGELOC <def.tcolor_red>,<def.empty_cliloc2>, Sadece rakam ve harf.
-	// RETURN 1
-ELSEIF (<EVAL STRLEN(<ARGTXT[0]>)> < 3) || (<EVAL STRLEN(<ARGTXT[0]>)> > 25)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300443
-	RETURN 1
-ENDIF
-
-IF (<LDB.CONNECTED>)	
-	LDB.Query "SELECT id, region_text FROM 'runebooks' WHERE rune_uid='<UID>'"
-	IF (<LDB.ROW.NUMROWS>)
-		LOCAL.CURRENT_NAME = <LDB.ROW.region_text>
-        LOCAL.NEW_NAME = <StrReplaceSql <ARGTXT[0]>>
-
-		IF !(STRMATCH('<STRSUB 0 4 <LOCAL.NEW_NAME>>','rn: ')) // ust uste rn: rn: rn: Moonglow fixi
-            LOCAL.FINAL_NAME = "rn: <LOCAL.NEW_NAME>"
-        ELSE
-            LOCAL.FINAL_NAME = <LOCAL.NEW_NAME>
-        ENDIF
-		
-		LDB.EXECUTE "UPDATE 'runebooks' SET region_text='<LOCAL.FINAL_NAME>' WHERE rune_uid='<UID>'"
-		SRC.SYSMESSAGELOC <def.tcolor_text>,3300444,<StrReplaceSql <ARGTXT[0]>>
-	ENDIF
-ENDIF
-
-DIALOGCLOSE D_RUNEBOOK
-DIALOG D_RUNEBOOK
-
-// Reset
-ON=2
-IF (<LDB.CONNECTED>)	
-	LDB.Query "SELECT id, region_text FROM 'runebooks' WHERE rune_uid='<UID>'"
-	IF (<LDB.ROW.NUMROWS>)
-		LDB.EXECUTE "UPDATE 'runebooks' SET region_text='<StrReplaceSql <SERV.MAP(<MOREP>).REGION.NAME>>' WHERE rune_uid='<UID>'"
-		SRC.SYSMESSAGELOC <def.tcolor_text>,3300445,<StrReplaceSql <SERV.MAP(<MOREP>).REGION.NAME>>
-	ENDIF
-ENDIF
-DIALOGCLOSE D_RUNEBOOK
-DIALOG D_RUNEBOOK
-
-// Cancel
-ON=3
-SRC.SYSMESSAGELOC <def.tcolor_text>,3300446
-DIALOGCLOSE D_RUNEBOOK
-DIALOG D_RUNEBOOK
-
-
-
-
-[EVENTS e_runebook_casts]
-ON=@SPELLSELECT
-IF (<DARGN1> == 32) || (<DARGN1> == 52)
-	// LOCAL.Tithing=0
-	// LOCAL.TithingUse=0
-	// SERV.B Tithing <LOCAL.Tithing>
-	// SERV.B TithingUse <LOCAL.TithingUse>
-	SRC.EVENTS -e_runebook_casts
-	RETURN 6 // Reg ve spellbook gereksinimini kaldırır return = TRIGRET_RET_HALFBAKED
-ENDIF
-
-ON=@SPELLFAIL
-SRC.EVENTS -e_runebook_casts
-SYSMESSAGELOC 0,3300447
-
-ON=@SPELLABORT
-SRC.EVENTS -e_runebook_casts
-SYSMESSAGELOC 0,3300447
-
-
-
-
-
-
-
-
-[ITEMDEF I_RUNEBOOK_GATE]
-DEFNAME=I_RUNEBOOK_GATE
-ID=I_MOONGATE_BLUE
-RESOURCES=I_SCROLL_GATE_TRAVEL
-// TYPE=T_TELEPAD
-TYPE=T_SCRIPT
-NAME=Gate
-CATEGORY=Provisions - Alchemy & Magic
-SUBSECTION=Moongates
-DESCRIPTION=RB Gate
-
-ON=@CREATE
-COLOR=022
-MORE1=5
-ATTR=ATTR_MOVE_NEVER
-
-ON=@DCLICK
-IF (<DISTANCE> > 3)
-	SRC.SYSMESSAGELOC 0,3300336
-ELSE
-	IF (<SRC.FINDID.I_RB_GATER>)
-		SRC.FINDID.I_RB_GATER.REMOVE
-	ENDIF
-	SERV.NEWITEM I_RB_GATER
-	NEW.LINK <UID>
-	NEW.MOREP <MOREP>
-	SRC.EQUIP <NEW>
-ENDIF
-RETURN 1
-
-ON=@STEP
-IF !((<SRC.FINDID.I_RB_GATER>) || (<SRC.FLAGS>&STATF_STONE))
-	SERV.NEWITEM I_RB_GATER
-	NEW.LINK <UID>
-	NEW.MOREP <MOREP>
-	SRC.EQUIP <NEW>
-ENDIF
-
-
-ON=@CLICK
-// IF (<SRC.REGION> && <REGION>)
-	IF (<SRC.REGION.UID> == <REGION.UID>)
-		SAYU
-		SAYUA 0905,0,0,0 <LINK.REGION.NAME>
-		SAYUA 0900,0,0,0 [<LINK.P>]
-	ELSE
-		MESSAGE <LINK.REGION.NAME>
-		MESSAGE [<LINK.P>]
-		MESSAGE
-	ENDIF
-// ENDIF
-RETURN 1
-
-ON=@TIMER
-IF (<MORE1>)
-	MORE1 -=1
-	TIMER 1
-ELSE
-	SOUND 528
-	REMOVE
-ENDIF
-RETURN 1
-
-
-[DIALOG D_RUNEBOOK_GATE]
-100,100
-NOMOVE
-
-RESIZE 0,0,140,120,GATE TRAVEL
-
-DORIGIN 30 50
-DHTMLGUMP +35 +0 80 20 0 0 EVET
-BUTTON +0 +0 4006 4007 1 0 1
-
-DHTMLGUMP +35 +20 80 20 0 0 HAYIR
-BUTTON +0 +20 4018 4019 1 0 0
-
-[DIALOG D_RUNEBOOK_GATE PREBUTTON]
-IF (<SRC.FLAGS>&STATF_FREEZE)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300341
-	RETURN 1
-ELSEIF (<SRC.FLAGS>&STATF_STONE)
-	SRC.SYSMESSAGELOC <def.tcolor_red>,3300341
-	RETURN 1
-ENDIF
-
-[DIALOG D_RUNEBOOK_GATE BUTTON]
 ON=0
-IF (<FINDID.I_RB_GATER>)
-	FINDID.I_RB_GATER.REMOVE
-ENDIF
+SRC.CTAG0.RunebookClear=
 
-ON=1
-IF !(<FINDID.I_RB_GATER>)
-	SYSMESSAGELOC 0,3300448
-	
-ELSEIF !(<FINDID.I_RB_GATER.LINK.ISITEM>)
-	SYSMESSAGELOC 0,3300448
-	FINDID.I_RB_GATER.REMOVE
-	
-ELSEIF (<FINDID.I_RB_GATER.LINK.DISTANCE> > 3)
-	SYSMESSAGELOC 0,3300336
-	FINDID.I_RB_GATER.REMOVE
-ELSEIF (<SERV.GATESPELLFLAGS>&travelf_onenter) && (<TRAVELCHECK.ENTER.MSG s_gate_travel,<FINDID.I_RB_GATER.MOREP>>)
-	// GateSpellFlags'in TRAVELF_ONENTER'i: motorun gate'i gibi giren de denetlenir; mesajı motor verir.
-	FINDID.I_RB_GATER.REMOVE
+// Rune ekle
+ON=20
+IF (<f_runebook_linked>)
+	RETURN 1
+ENDIF
+SRC.TARGETF f_runebook_target_rune <UID>
+SRC.SYSMESSAGELOC <def.tcolor_grey>,3301217
+
+// Çantadaki işaretli rune'lar kitaba
+ON=21
+IF (<f_runebook_linked>)
+	RETURN 1
+ENDIF
+LOCAL.Before=<RUNECOUNT>
+RUNEIMPORT <SRC.FINDLAYER.21.UID>
+LOCAL.Error=<RUNEERROR>
+LOCAL.Added=<EVAL <RUNECOUNT>-<LOCAL.Before>>
+IF (<LOCAL.Added> > 0)
+	SRC.SYSMESSAGELOC <def.tcolor_green>,3301227,<dLOCAL.Added>
+	IF (<LOCAL.Error>) && (<LOCAL.Error> != 4)
+		f_runebook_error
+	ENDIF
+	f_runebook_open <f_runebook_entrygp <RUNELAST>>
+	RETURN 1
+ENDIF
+IF (<LOCAL.Error> == 0) || (<LOCAL.Error> == 4)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3301228
 ELSE
-	IF (<FINDID.I_RB_GATER>)
-		GO <FINDID.I_RB_GATER.MOREP>
-		FINDID.I_RB_GATER.TIMER 2
+	f_runebook_error
+ENDIF
+f_runebook_open 900
+
+// Bütün kayıtlar çantaya
+ON=22
+IF (<f_runebook_linked>)
+	RETURN 1
+ENDIF
+LOCAL.Before=<RUNECOUNT>
+IF (<LOCAL.Before> == 0)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3301229
+	f_runebook_open 900
+	RETURN 1
+ENDIF
+RUNEEXPORT
+LOCAL.Error=<RUNEERROR>
+SRC.SYSMESSAGELOC <def.tcolor_green>,3301226,<EVAL <LOCAL.Before>-<RUNECOUNT>>
+IF (<LOCAL.Error>)
+	f_runebook_error
+ENDIF
+f_runebook_open 1
+
+// Şarj et
+ON=23
+IF !(<MAXCHARGES>)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3301251
+	RETURN 1
+ENDIF
+SRC.TARGETF f_runebook_target_charge <UID>
+SRC.SYSMESSAGELOC <def.tcolor_grey>,3301248
+
+// Kitap bağla: seçilen boş kitap bu kitabı gösterir
+ON=24
+IF (<f_runebook_linked>)
+	RETURN 1
+ENDIF
+SRC.TARGETF f_runebook_target_link <UID>
+SRC.SYSMESSAGELOC <def.tcolor_grey>,3301230
+
+// Kitaba kopyala
+ON=25
+IF (<f_runebook_linked>)
+	RETURN 1
+ENDIF
+IF (<RUNECOUNT> == 0)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3301229
+	f_runebook_open 900
+	RETURN 1
+ENDIF
+SRC.TARGETF f_runebook_target_copy <UID>
+SRC.SYSMESSAGELOC <def.tcolor_grey>,3301232
+
+// Bağı kaldır
+ON=26
+BOOKUNLINK
+IF (<RUNEERROR>)
+	f_runebook_error
+ELSE
+	SRC.SYSMESSAGELOC <def.tcolor_green>,3301239
+ENDIF
+f_runebook_open 1
+
+// Yazı biçimi: HTML ya da düz (hesapta)
+ON=27
+IF (<SRC.ACCOUNT.TAG0.RunebookLabels>)
+	SRC.ACCOUNT.TAG0.RunebookLabels=
+ELSE
+	SRC.ACCOUNT.TAG0.RunebookLabels=1
+ENDIF
+f_runebook_open 900
+
+// Bütün kayıtları sil (ikinci basışta)
+ON=28
+IF (<f_runebook_linked>)
+	RETURN 1
+ENDIF
+IF (<RUNECOUNT> == 0)
+	SRC.CTAG0.RunebookClear=
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3301229
+	f_runebook_open 900
+	RETURN 1
+ENDIF
+IF (<SRC.CTAG0.RunebookClear> != <UID>)
+	SRC.CTAG0.RunebookClear=<UID>
+	SRC.SYSMESSAGELOC <def.tcolor_yellow>,3301256
+	f_runebook_open 900
+	RETURN 1
+ENDIF
+SRC.CTAG0.RunebookClear=
+RUNECLEAR
+IF (<RUNEERROR>)
+	f_runebook_error
+ELSE
+	SRC.SYSMESSAGELOC <def.tcolor_green>,3301255
+ENDIF
+f_runebook_open 1
+
+// Kitabın adı
+ON=30
+IF !(<VALIDATE validate_runebook_name,<ARGTXT[2]>>)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,<VALIDATEERROR validate_runebook_name,#3301257,<ARGTXT[2]>>
+	f_runebook_open 901
+	RETURN 1
+ENDIF
+NAME=<ARGTXT[2]>
+SRC.SYSMESSAGELOC <def.tcolor_green>,3301240
+f_runebook_open 1
+
+ON=31
+NAME=
+SRC.SYSMESSAGELOC <def.tcolor_green>,3301241
+f_runebook_open 1
+
+// Düzenleme modu (numara açık gump sayfası)
+ON=100001 199999
+IF (<SRC.CTAG0.RunebookEdit> == <UID>)
+	SRC.CTAG0.RunebookEdit=
+ELSE
+	SRC.CTAG0.RunebookEdit=<UID>
+ENDIF
+f_runebook_open <EVAL <ARGN1>-100000>
+
+// Recall
+ON=100000000 199999999
+RUNETRAVEL <EVAL <ARGN1>-100000000>
+f_runebook_error
+
+// Gate Travel
+ON=200000000 299999999
+RUNETRAVEL <EVAL <ARGN1>-200000000>,1
+f_runebook_error
+
+// Kaydın ayarları
+ON=300000000 399999999
+IF (<f_runebook_linked>)
+	RETURN 1
+ENDIF
+LOCAL.Id=<EVAL <ARGN1>-300000000>
+IF !(<RUNEID.<dLOCAL.Id>>)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,3218003
+	f_runebook_open 1
+	RETURN 1
+ENDIF
+DIALOGCLOSE d_runebook_entry
+DIALOG d_runebook_entry,0,<dLOCAL.Id>
+
+// Yukarı, aşağı
+ON=500000000 599999999
+IF (<f_runebook_linked>)
+	RETURN 1
+ENDIF
+f_runebook_move <EVAL <ARGN1>-500000000>,0
+
+ON=600000000 699999999
+IF (<f_runebook_linked>)
+	RETURN 1
+ENDIF
+f_runebook_move <EVAL <ARGN1>-600000000>,1
+
+
+[DIALOG d_runebook_entry]
+// Bir kaydın ayarları: d_runebook'un düzenleme modunda kaydın düğmesinden. Nesnesi kitap, ARGS kaydın numarası.
+// Butonlar: 1xxxxxxxx adı kaydet, 2xxxxxxxx adı sıfırla, 3xxxxxxxx varsayılan, 4xxxxxxxx çantaya çıkar, 5xxxxxxxx geri.
+<DEF.DlgStartPos>
+LOCAL.Id=<EVAL <ARGS>>
+IF !(<RUNEID.<dLOCAL.Id>>)
+	RETURN 1
+ENDIF
+RESIZE 0,0,320,250
+DHTMLGUMP 20 20 280 25 1 0 <DEF.CENTER><RUNEID.<dLOCAL.Id>.LABEL><DEF.CENTERE>
+DHTMLGUMP 25 52 270 18 0 0 Yer: <RUNEID.<dLOCAL.Id>.P>
+IF !(<ISBLANK <RUNEID.<dLOCAL.Id>.REGION>>)
+	DHTMLGUMP 25 70 270 18 0 0 Bölge: <RUNEID.<dLOCAL.Id>.REGION>
+ENDIF
+DHTMLGUMP 25 92 270 18 0 0 Kitaptaki adı (3-25 harf, rakam ve boşluk):
+RESIZEPIC 25 112 3000 270 24
+IF (<ISBLANK <RUNEID.<dLOCAL.Id>.LOCALNAME>>)
+	DTEXTENTRYLIMITED 30 114 260 20 0 1 25 <RUNEID.<dLOCAL.Id>.LABEL>
+ELSE
+	DTEXTENTRYLIMITED 30 114 260 20 0 1 25 <RUNEID.<dLOCAL.Id>.LOCALNAME>
+ENDIF
+BUTTON 25 146 4005 4007 1 0 <EVAL 100000000+<LOCAL.Id>>
+DTEXT 60 147 0 Adı kaydet
+IF !(<ISBLANK <RUNEID.<dLOCAL.Id>.LOCALNAME>>)
+	BUTTON 165 146 4005 4007 1 0 <EVAL 200000000+<LOCAL.Id>>
+	DTEXT 200 147 0 Adı sıfırla
+ENDIF
+BUTTON 25 172 4005 4007 1 0 <EVAL 300000000+<LOCAL.Id>>
+IF (<RUNEID.<dLOCAL.Id>.ISDEFAULT>)
+	DTEXT 60 173 0 Varsayılanı kaldır
+ELSE
+	DTEXT 60 173 0 Varsayılan yer yap
+ENDIF
+BUTTON 165 172 4005 4007 1 0 <EVAL 400000000+<LOCAL.Id>>
+DTEXT 200 173 0 Çantaya çıkar
+BUTTON 25 198 4014 4016 1 0 <EVAL 500000000+<LOCAL.Id>>
+DTEXT 60 199 0 Geri
+
+
+[DIALOG d_runebook_entry PREBUTTON]
+IF (<ARGN1> == 0)
+	RETURN 0
+ENDIF
+IF !(<ISITEM>)
+	RETURN 1
+ELIF (<TYPE> != t_runebook)
+	RETURN 1
+ENDIF
+IF (<ARGN1> >= 500000000)
+	RETURN <f_runebook_refuse 0>
+ENDIF
+IF (<f_runebook_refuse 1>)
+	RETURN 1
+ENDIF
+RETURN <f_runebook_linked>
+
+
+[DIALOG d_runebook_entry BUTTON]
+// Adı kaydet
+ON=100000000 199999999
+LOCAL.Id=<EVAL <ARGN1>-100000000>
+IF !(<VALIDATE validate_runebook_name,<ARGTXT[1]>>)
+	SRC.SYSMESSAGELOC <def.tcolor_red>,<VALIDATEERROR validate_runebook_name,#3301257,<ARGTXT[1]>>
+	DIALOG d_runebook_entry,0,<dLOCAL.Id>
+	RETURN 1
+ENDIF
+RUNEID.<dLOCAL.Id>.LOCALNAME=<ARGTXT[1]>
+IF (<RUNEERROR>)
+	f_runebook_error
+ELSE
+	SRC.SYSMESSAGELOC <def.tcolor_green>,3301243
+ENDIF
+f_runebook_open <f_runebook_entrygp <dLOCAL.Id>>
+
+// Adı sıfırla: rune'un adı
+ON=200000000 299999999
+LOCAL.Id=<EVAL <ARGN1>-200000000>
+RUNEID.<dLOCAL.Id>.LOCALNAME=
+IF (<RUNEERROR>)
+	f_runebook_error
+ELSE
+	SRC.SYSMESSAGELOC <def.tcolor_green>,3301244
+ENDIF
+f_runebook_open <f_runebook_entrygp <dLOCAL.Id>>
+
+// Varsayılan yer (kitaba atılan Recall ve Gate oraya gider)
+ON=300000000 399999999
+LOCAL.Id=<EVAL <ARGN1>-300000000>
+IF (<RUNEDEFAULT> == <LOCAL.Id>)
+	RUNEDEFAULT=0
+	SRC.SYSMESSAGELOC <def.tcolor_green>,3301246
+ELSE
+	RUNEDEFAULT=<dLOCAL.Id>
+	IF (<RUNEERROR>)
+		f_runebook_error
 	ELSE
-		SYSMESSAGELOC 0,3300354
+		SRC.SYSMESSAGELOC <def.tcolor_green>,3301245,<RUNEID.<dLOCAL.Id>.LABEL>
 	ENDIF
 ENDIF
+f_runebook_open <f_runebook_entrygp <dLOCAL.Id>>
 
+// Rune çantaya
+ON=400000000 499999999
+LOCAL.Id=<EVAL <ARGN1>-400000000>
+LOCAL.Gp=<f_runebook_entrygp <dLOCAL.Id>>
+RUNEREMOVE <dLOCAL.Id>
+IF (<RUNEERROR>)
+	f_runebook_error
+ELSE
+	SRC.SYSMESSAGELOC <def.tcolor_green>,3301247
+ENDIF
+f_runebook_open <dLOCAL.Gp>
 
-
-[ITEMDEF I_RB_GATER]
-DEFNAME=I_RB_GATER
-NAME=Runebook Gate Memory
-ID=I_HANDR_1
-TYPE=T_EQ_SCRIPT
-WEIGHT=0
-LAYER=LAYER_SPECIAL
-
-ON=@CREATE
-ATTR=ATTR_INVIS|ATTR_CAN_DECAY
-
-ON=@EQUIP
-TIMER=30
-SRC.SDIALOG d_runebook_gate
-
-ON=@TIMER
-REMOVE
-RETURN 1
+// Geri
+ON=500000000 599999999
+f_runebook_open <f_runebook_entrygp <EVAL <ARGN1>-500000000>>
 
 
 [EOF]
