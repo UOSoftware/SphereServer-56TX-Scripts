@@ -69,6 +69,7 @@ Pakette tanımlı olmasa da motorun tanımladığı adlar (`src/scripts/defs_eng
 - discord_defs (8)
 - report_defs (34)
 - travel_flags (28)
+- runebook_flags (20)
 - hitzones (9)
 - placement (32)
 - services_defs (34)
@@ -1555,6 +1556,31 @@ travel_stage_caststart 0
 travel_stage_castdone 1
 travel_stage_gateenter 2
 travel_stage_script 3
+```
+
+## runebook_flags
+
+```
+rbf_charge 01
+rbf_reagents 02
+rbf_mana 04
+rbf_skill 08
+runebook_err_none 0
+runebook_err_full 1
+runebook_err_pagefull 2
+runebook_err_nopage 3
+runebook_err_blankrune 4
+runebook_err_notrune 5
+runebook_err_cancelled 6
+runebook_err_noentry 7
+runebook_err_pagelimit 8
+runebook_err_pagenotempty 9
+runebook_err_badname 10
+runebook_err_badpoint 11
+runebook_err_badargs 12
+runebook_err_chargesfull 13
+runebook_err_nocharges 14
+runebook_err_cannotcast 15
 ```
 
 ## hitzones

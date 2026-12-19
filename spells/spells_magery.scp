@@ -1078,6 +1078,14 @@ IF (<ACT>)
 			RETURN 1
 		ENDIF
 		REF100=<ACT.LINK>
+	ELSEIF (<ACT.TYPE> == t_runebook)
+		// Motorun runebook'u: yer kitabın kaydından (kitaptan yapılan yolculukta o kayıt, büyü kitabıyla kitaba
+		//  atılan büyüde varsayılan kayıt); bedel (şarj, reagent, mana) kitabın RECALLFLAGS'ine göre motorda.
+		IF !(<ACT.RUNETRAVELID>)
+			SRC.SYSMESSAGELOC <def.tcolor_red>,3218002
+			SRC.SKILL FAIL
+			RETURN 1
+		ENDIF
 	ELSE
 		SRC.SYSMESSAGELOC <def.tcolor_red>,3300562,<act.type>
 		SRC.SKILL FAIL
@@ -1712,6 +1720,16 @@ IF (<ACT.TYPE> == T_RUNE)
 		RETURN 1
 	ENDIF
 	REF100=<ACT.LINK>
+	LOCAL.GATEP=<ACT.MOREP>
+ELSEIF (<ACT.TYPE> == t_runebook)
+	// Motorun runebook'u: yer kitabın kaydından (Recall'daki gibi); gate şarj harcamaz, reagent ve mana kitabın
+	//  GATEFLAGS'ine göre motorda.
+	IF !(<ACT.RUNETRAVELID>)
+		SRC.SYSMESSAGELOC <def.tcolor_red>,3218002
+		SRC.SKILL FAIL
+		RETURN 1
+	ENDIF
+	LOCAL.GATEP=<ACT.RUNETRAVELP>
 ELSE
 	SRC.SYSMESSAGELOC <def.tcolor_red>,3300585
 	SRC.SKILL FAIL
@@ -1722,7 +1740,7 @@ ENDIF
 //  olsa da motor cast başlarken ve biterken (@Success'ten önce) denetler; gate'e giriş d_runebook_gate'te.
 
 SERV.NEWITEM I_MOONGATE_BLUE_FX
-NEW.P=<ACT.MOREP>
+NEW.P=<LOCAL.GATEP>
 NEW.ATTR=ATTR_DECAY|ATTR_MOVE_NEVER
 NEW.TYPE=T_SCRIPT
 NEW.TIMER=5
@@ -1734,10 +1752,17 @@ NEW.SOUND 526
 
 
 ON=@Success
+// Gate'in öteki ucu: rune'un MOREP'i ya da runebook'un kaydı (@Start'taki gibi).
+IF (<ACT.TYPE> == t_runebook)
+	LOCAL.GATEP=<ACT.RUNETRAVELP>
+ELSE
+	LOCAL.GATEP=<ACT.MOREP>
+ENDIF
+
 // GATE 1
 SERV.NEWITEM I_RUNEBOOK_GATE
 NEW.P=<SRC.P>
-NEW.MOREP=<ACT.MOREP>
+NEW.MOREP=<LOCAL.GATEP>
 NEW.TIMER=20
 NEW.MORE1=5
 NEW.SOUND 535
@@ -1746,7 +1771,7 @@ LOCAL.GATE1=<NEW.UID>
 
 // GATE 2
 SERV.NEWITEM I_RUNEBOOK_GATE
-NEW.P=<ACT.MOREP>
+NEW.P=<LOCAL.GATEP>
 NEW.MOREP=<SRC.P>
 NEW.TIMER=20
 NEW.MORE1=5
