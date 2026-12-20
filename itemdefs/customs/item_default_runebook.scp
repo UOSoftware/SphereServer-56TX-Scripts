@@ -263,6 +263,52 @@ f_runebook_error
 f_runebook_open <f_runebook_entrygp <dLOCAL.Id>>
 
 
+[FUNCTION f_runebook_dropitem]
+// Dialog'un alanına (DROPBOX; TX client'ı) bırakılan eşya: I kitap, SRC oyuncu, ARGS <eşya>,<sayfa>. Rune kitabın o
+//  sayfasına girer, recall scroll'u kitabı şarj eder. Eşya SRC'nin imlecinde: script almazsa (hata, MAXCHARGES'a
+//  sığmayan kısım) emulatör onu geldiği yere geri koyar. Dialog kaydın ya da o sayfanın gump sayfasında yeniden açılır.
+REF2=<ARGV[0]>
+LOCAL.Page=<EVAL <ARGV[1]>>
+IF !(<REF2.ISVALID>)
+	RETURN 1
+ELIF !(<REF2.ISITEM>)
+	RETURN 1
+ELIF (<LOCAL.Page> < 1) || (<LOCAL.Page> > <PAGES>)
+	RETURN 1
+ENDIF
+IF (<REF2.TYPE> == t_rune)
+	IF (<f_runebook_linked>)
+		RETURN 1
+	ENDIF
+	RUNEADD <REF2.UID>,<dLOCAL.Page>
+	IF (<RUNEERROR>)
+		f_runebook_error
+		RETURN 1
+	ENDIF
+	SRC.SYSMESSAGELOC <def.tcolor_green>,3301218
+	f_runebook_open <f_runebook_entrygp <RUNELAST>>
+	RETURN 1
+ENDIF
+IF (<REF2.TYPE> == t_scroll) && (<REF2.MOREX> == ID(s_recall))
+	IF !(<MAXCHARGES>)
+		SRC.SYSMESSAGELOC <def.tcolor_red>,3301251
+		RETURN 1
+	ENDIF
+	LOCAL.Room=<EVAL <MAXCHARGES>-<CHARGES>>
+	IF (<LOCAL.Room> <= 0)
+		SRC.SYSMESSAGELOC <def.tcolor_red>,3218005
+		RETURN 1
+	ENDIF
+	LOCAL.Count=<MIN <dLOCAL.Room>,<REF2.AMOUNT>>
+	CHARGEADD <dLOCAL.Count>
+	REF2.CONSUME <dLOCAL.Count>
+	SRC.SYSMESSAGELOC <def.tcolor_green>,3301250,<dCHARGES>
+	f_runebook_open <f_runebook_gp <dLOCAL.Page>,0>
+	RETURN 1
+ENDIF
+SRC.SYSMESSAGELOC <def.tcolor_red>,3301259
+
+
 //****************************************************************************
 // Hedeflemeler (TARGETF): I oyuncu, ARGS kitap (ya da sayfa eki), ARGO seçilen.
 //****************************************************************************
@@ -471,7 +517,8 @@ SYSMESSAGELOC <def.tcolor_green>,3301224,<dARGO.PAGES>
 //  16'dan çok kaydı olan sayfa (RUNESPERPAGE 0 ya da 16'dan büyük) birden çok; 900 işlemler, 901 kitabın adı. Sekmeler
 //  kitabın ilk 8 sayfası, oklar bütün sayfalar. Düzenleme modu SRC'nin CTAG0.RunebookEdit'inde (kitabın UID'si).
 // Butonlar: 1xxxxxxxx Recall, 2xxxxxxxx Gate, 3xxxxxxxx kaydın ayarları, 5xxxxxxxx yukarı, 6xxxxxxxx aşağı (xxxxxxxx
-//  kaydın numarası); 1xxxxx düzenleme modu (xxxxx açık gump sayfası); 20-31 işlemler.
+//  kaydın numarası); 1xxxxx düzenleme modu (xxxxx açık gump sayfası); 20-31 işlemler. Eşya bırakılan alanlar (DROPBOX,
+//  sadece TX client'ına gider) 7000xx: kitabın xx'inci sayfası, sayfanın listesi ve sekmesi.
 <DEF.DlgStartPos>
 LOCAL.CanEdit=<f_runebook_canedit>
 LOCAL.Linked=0
@@ -481,6 +528,13 @@ ENDIF
 LOCAL.Edit=0
 IF (<SRC.CTAG0.RunebookEdit> == <UID>) && (<LOCAL.CanEdit>) && !(<LOCAL.Linked>)
 	LOCAL.Edit=1
+ENDIF
+// Bırakılan rune kayıt, recall scroll'u şarj olur: kayıtlarını ya da şarjını değiştirebilene.
+LOCAL.Drop=0
+IF (<LOCAL.CanEdit>)
+	IF !(<LOCAL.Linked>) || (<MAXCHARGES>)
+		LOCAL.Drop=1
+	ENDIF
 ENDIF
 LOCAL.Html=1
 IF (<SRC.ACCOUNT.TAG0.RunebookLabels>)
@@ -548,9 +602,15 @@ FOR P 1 <dLOCAL.Pages>
 		IF (<LOCAL.G> < <LOCAL.Gps>)
 			BUTTON 321 8 089e 089e 0 <EVAL <LOCAL.G>+1> 0
 		ENDIF
+		IF (<LOCAL.Drop>)
+			DROPBOX 50 38 320 130 <EVAL 700000+<LOCAL.P>>
+		ENDIF
 		FOR T 1 <MIN <dLOCAL.Pages>,8>
 			IF (<LOCAL.T> != <LOCAL.P>)
 				BUTTON <ARRAY 70,100,135,165,220,255,290,320,<dLOCAL.T>> 175 <EVAL 08b0+<LOCAL.T>> <EVAL 08b0+<LOCAL.T>> 0 <dLOCAL.First_<dLOCAL.T>> 0
+				IF (<LOCAL.Drop>)
+					DROPBOX <ARRAY 70,100,135,165,220,255,290,320,<dLOCAL.T>> 175 28 20 <EVAL 700000+<LOCAL.T>>
+				ENDIF
 			ENDIF
 		ENDFOR
 		IF (<LOCAL.Pages> > 8)
@@ -897,6 +957,13 @@ IF (<f_runebook_linked>)
 	RETURN 1
 ENDIF
 f_runebook_move <EVAL <ARGN1>-600000000>,1
+
+// Alana bırakılan eşya (DROPBOX; ARGO eşya, düğmede boş)
+ON=700001 700999
+IF !(<ARGO>)
+	RETURN 1
+ENDIF
+f_runebook_dropitem <ARGO.UID>,<EVAL <ARGN1>-700000>
 
 
 [DIALOG d_runebook_entry]

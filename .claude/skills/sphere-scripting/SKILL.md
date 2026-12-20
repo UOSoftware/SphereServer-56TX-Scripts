@@ -225,6 +225,11 @@ RETURN 1
   göre; `SRC` oyuncu). `[DIALOG d_x BUTTON]` bölümünde `ON=kod` (tek) ya da `ON=1 999` aralık, basılan `<ARGN1>`,
   metin kutuları `<ARGTXT[id]>`, işaretler `<ARGCHK[id]>`. `[DIALOG d_x TEXT]` eski biçim metin listesi. Oyuncuya
   `SRC.DIALOG d_x` (ya da `DIALOG d_x` karakterde), kapatmak `DIALOGCLOSE d_x`.
+- Eşya bırakılan alan `dropbox x y w h kod` (sadece TX client'ına gider, öteki client'larda yok): oyuncu alana eşya
+  bırakınca düğme bölümünün `ON=kod`'u çalışır (PREBUTTON da), ARGO eşya (düğmeye basılınca boş: `IF !(<ARGO>)`),
+  ARGN2/ARGN3 alanın içindeki nokta. Eşya oyuncunun imlecindedir, çantasında değil: script onu koyar (`CONT=`),
+  harcar (`CONSUME`) ya da siler; bırakırsa ve PREBUTTON `RETURN 1` dönerse eşya geldiği yere döner. Örneği paketin
+  `d_runebook`'u (`f_runebook_dropitem`).
 - `[SPEECH spk_x]`: `ON=*kelime*` kalıpları (`ON=*hello*`), gövdede `SRC` konuşan, `<ARGS>` cümle; NPC'ye `TSPEECH` ya da
   `SPEECH +spk_x`. Ini `SpeechNpc` herkese verir; karaktere uyan ini listeleri `<INISPEECH>`, `<ISINISPEECH.spk_x>`,
   kendi ve CHARDEF'inin konuşmaları `<ISSPEECH.spk_x>`, `<ISTSPEECH.spk_x>`. `[TEMPLATE t_x]`: `ITEM=i_x`, `ITEM={i_a 2 i_b 1}`,
