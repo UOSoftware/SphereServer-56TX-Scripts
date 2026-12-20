@@ -40,6 +40,7 @@ Folders: a file goes to the folder of its main section type.
   moongates/     MOONGATES
   core/          section types with a single file: NAMES, SKILL, NEWBIE, STARTS, BONUS, OBJSDBEXCLUDE, WORDFILTER, EMAILMSG
   systems/       whole systems kept together (guilds, towns, houses, ships)
+  tools/         one-off maintenance scripts, not loaded: copy one in for the job, then remove it
 A folder line below loads the .scp files of that folder only, not of its
 subfolders. File names must be unique in the whole pack: a second file with the
 same name in another folder is not loaded. Never start a line of a COMMENT with
@@ -177,6 +178,11 @@ spells/
 // Sql folder
 ////////////////////////
 // sql/
+
+////////////////////////
+// Tools folder (not loaded)
+////////////////////////
+// tools/
 
 ////////////////////////
 // Chardefs folder

@@ -1,0 +1,591 @@
+// Eski runebook'ların çeviricisi (Sierra ve Northern'in container'lı kitapları -> emulatörün t_runebook'u).
+//
+// Eski kitap bir container'dı: rune'lar eşya olarak içindeydi, sıraları ve adları SQLite'taydı.
+//  Sierra: LDB.runebooks bağlantısı, her kitabın kendi tablosu (adı kitabın UUID'si); kitabın adı TAG0.NAME, yeniden
+//   adlandırılmış kayıt "re: ad". Şarj yok.
+//  Northern: varsayılan LDB, tek tablo 'runebooks' (runebook_uid kitabın UID'si); sayfa sayısı TAG0.RUNEBOOK_PAGE,
+//   şarj MOREX, kitabın adı TAG.NAME, yeniden adlandırılmış kayıt "rn: ad".
+//  İkisinde de bağlı kitap TAG0.LINK (kaynağın UID'si), kopya TAG0.COPY.
+// Yeni kitapta rune'lar kayıttır, kitabın içinde eşya durmaz. Yeni paketin i_runebook'u t_runebook olduğu için eski
+//  kitaplar yeni paketle açılan save'de bozulur: container olmayan eşyanın içindekiler yüklenirken silinir. Bu yüzden
+//  çeviri yeni paketten önce, eski paketle yapılır.
+//
+// Bakımda yapılacaklar (oyuncu yokken):
+//  1. Sunucuyu kapat, save'in ve SQLite dosyalarının (databases/) yedeğini al.
+//  2. Exe'yi runebook'lu emulatörle değiştir, script paketi eskisi kalsın. Bu dosyayı script klasörüne kopyala ve
+//     spheretables.scp'nin [RESOURCES]'ının sonuna satırını ekle (ör. tools/runebook_convert.scp). Sunucuyu aç; Sierra'da
+//     LDB.runebooks açılışta bağlanır. Northern'de varsayılan LDB bağlı değilse kitaplar içindekilerden çevrilir (sıra
+//     ve adlar veritabanındaydı: önce konsolda LDB.CONNECT <runebooks tablosunun dosyası>).
+//  3. Konsolda rapor (hiçbir şeyi değiştirmez):     f_runebook_convert 0
+//     Log'daki "runebook_convert:" satırlarına bak: kaç kitap, hangi model, kaç rune, sığmayacak olanlar.
+//  4. Çevir:                                         f_runebook_convert 1
+//     Sonra kaydet: SAVE. Çeviri iki kez çalıştırılsa da çevrilmiş kitaba dokunmaz.
+//  5. Sunucuyu kapat, script paketini yeni pakete geçir (yeni i_runebook ve dialog'u), bu dosyayı ve satırını sil, aç.
+//  Eski kitabın tanımı i_runebook değilse ikinci argümanla: f_runebook_convert 1,i_runebook_eski. Birden çok tanım varsa
+//   her biri için ayrı çalıştır; çevrilmeyen tanımın kitapları yeni paketle açılınca içindekileri kaybeder.
+//
+// Argümanlar: <kip>[,<kitap tanımı>[,<sayfada rune>[,<en çok sayfa>[,<en çok rune>[,<rune tanımı>]]]]]
+//  kip 0 rapor, 1 çeviri; tanım i_runebook; sayfada 16, en çok 8 sayfa, en çok rune 0 (sınırsız): yeni paketin
+//  i_runebook'unun değerleri. Yeni paketinkileri değiştirdiysen aynılarını ver. Rune tanımı i_rune_marker: eski
+//  olayın (ei_runebook_rune) kaldırılacağı rune'ların tanımı.
+//
+// Ne olur:
+//  - Kayıtlar veritabanının sırasıyla girer (Sierra: eklenme sırası, hepsi ilk sayfadan; Northern: sayfası ve sırası).
+//    Veritabanında satırı olmayan rune'lar (veritabanı bağlı değil, satırı yok ya da kaybolmuş) kitaptaki sırayla sona.
+//  - Sayfası dolu kayıt bir sonraki boş sayfaya; yer kalmazsa en çok sayfaya kadar yeni sayfa açılır. Yine sığmayan rune,
+//    boş rune, yığın ve rune olmayan eşya kitabın bulunduğu yere (container, karakterin çantası ya da yer) konur ve log'a
+//    yazılır.
+//  - Kitaptaki görünen ad korunur: eski etiket (re:/rn: önekleri atılarak) kaydın varsayılan adından (rune'un adı ya da
+//    bölgesi) farklıysa kaydın LOCALNAME'i olur.
+//  - Kitabın adı NAME'ine, Northern'in şarjı CHARGES'ına (MOREX) geçer; sayfa sayısı PAGES'e. Eski TAG'ler silinir.
+//  - Bağlı kitabın içindekiler recall'un bıraktığı geçici rune'lardır, silinir; kitap kaynağına BOOKLINK'le bağlanır.
+//    Kaynağı yoksa boş kitap olarak kalır (log'da).
+//  - Kopya kitap (NEWDUPE'la yapılmış, rune'ları yeni UID'li) kendi rune'larıyla çevrilir; sırası ve adları kaynağın
+//    satırlarından, rune'un noktasıyla eşlenir. COPYOF'u kaynağın BOOKID'i olur (kaynağı yoksa 1: sadece "kopya" işareti).
+//  - Kitaptan elle alınmış rune'lar eski olayı (ei_runebook_rune) taşır; yeni pakette olmadığı için her rune'dan
+//    kaldırılır (rune tanımının bütün eşyaları).
+//  - Veritabanına dokunulmaz, yedek olarak kalır; işin bitince silebilirsin.
+//
+// Ini önerisi (sphere.ini): Sierra'nın kitapları şarjsızdı, recall sadece mana istiyordu: RunebookMaxCharges=0,
+//  RunebookRecallFlags=04 (ya da kitabın tanımında MAXCHARGES=0, RECALLFLAGS=04); Gate'in bedeli (reagent, mana)
+//  değişmez. Northern'in kitapları şarjlıydı: ini'nin varsayılanları (şarj, yoksa reagent) uyar.
+//
+// Sayaçlar VAR0.rbc_* (sonda silinir). Log satırları İngilizce: "runebook_convert: ...".
+
+
+[FUNCTION f_runebook_convert]
+// ARGS: <kip>[,<kitap tanımı>[,<sayfada rune>[,<en çok sayfa>[,<en çok rune>[,<rune tanımı>]]]]]
+f_rbconv_reset
+VAR0.rbc_Mode=0
+IF (<ARGV> > 0)
+	VAR0.rbc_Mode=<EVAL <ARGV[0]>>
+ENDIF
+LOCAL.Def=i_runebook
+IF (<ARGV> > 1)
+	IF (<STRLENGTH <STRTRIM <ARGV[1]>>> > 0)
+		LOCAL.Def=<STRTRIM <ARGV[1]>>
+	ENDIF
+ENDIF
+VAR0.rbc_PerPage=16
+IF (<ARGV> > 2)
+	IF (<EVAL <ARGV[2]>> > 0)
+		VAR0.rbc_PerPage=<EVAL <ARGV[2]>>
+	ENDIF
+ENDIF
+VAR0.rbc_MaxPages=8
+IF (<ARGV> > 3)
+	IF (<EVAL <ARGV[3]>> > 0)
+		VAR0.rbc_MaxPages=<EVAL <ARGV[3]>>
+	ENDIF
+ENDIF
+VAR0.rbc_MaxRunes=0
+IF (<ARGV> > 4)
+	IF (<EVAL <ARGV[4]>> > 0)
+		VAR0.rbc_MaxRunes=<EVAL <ARGV[4]>>
+	ENDIF
+ENDIF
+LOCAL.Rune=i_rune_marker
+IF (<ARGV> > 5)
+	IF (<STRLENGTH <STRTRIM <ARGV[5]>>> > 0)
+		LOCAL.Rune=<STRTRIM <ARGV[5]>>
+	ENDIF
+ENDIF
+// Kitabın alabileceği en çok rune (sığmayacakları rapor tahmin eder)
+VAR0.rbc_Capacity=<EVAL <VAR0.rbc_PerPage>*<VAR0.rbc_MaxPages>>
+IF (<VAR0.rbc_MaxRunes> > 0) && (<VAR0.rbc_MaxRunes> < <VAR0.rbc_Capacity>)
+	VAR0.rbc_Capacity=<VAR0.rbc_MaxRunes>
+ENDIF
+
+IF (<VAR0.rbc_Mode> == 1)
+	SERV.LOG runebook_convert: converting books of <LOCAL.Def> (runes per page <dVAR0.rbc_PerPage>, max pages <dVAR0.rbc_MaxPages>, max runes <dVAR0.rbc_MaxRunes>)
+ELSE
+	SERV.LOG runebook_convert: report only, nothing is changed; books of <LOCAL.Def> (runes per page <dVAR0.rbc_PerPage>, max pages <dVAR0.rbc_MaxPages>, max runes <dVAR0.rbc_MaxRunes>)
+ENDIF
+IF !(<LDB.runebooks.CONNECTED>) && !(<LDB.CONNECTED>)
+	SERV.LOG runebook_convert: no SQLite connection (LDB.runebooks, LDB): books are converted from their contents, in container order
+ENDIF
+
+// 1. Kitaplar (bağlı olanlar 3. adımda)
+FORINSTANCES <LOCAL.Def>
+	f_rbconv_book
+ENDFOR
+// 2. Kopyalar: kaynakları artık çevrilmiş
+FORINSTANCES <LOCAL.Def>
+	f_rbconv_copy
+ENDFOR
+// 3. Bağlı kitaplar
+FORINSTANCES <LOCAL.Def>
+	f_rbconv_linked
+ENDFOR
+// 4. Eski olayı taşıyan rune'lar (kitaptan elle alınmış)
+FORINSTANCES <LOCAL.Rune>
+	f_rbconv_event
+ENDFOR
+
+SERV.LOG runebook_convert: books <dVAR0.rbc_Books> (Sierra database <dVAR0.rbc_Sierra>, Northern database <dVAR0.rbc_Northern>, contents only <dVAR0.rbc_Plain>), already converted <dVAR0.rbc_Already>
+IF (<VAR0.rbc_Mode> == 1)
+	SERV.LOG runebook_convert: runes added <dVAR0.rbc_Runes>, labels kept <dVAR0.rbc_Labels>, pages opened <dVAR0.rbc_Pages>, charges moved <dVAR0.rbc_Charges>
+	SERV.LOG runebook_convert: put aside: runes that did not fit <dVAR0.rbc_Aside>, blank or stacked runes and other items <dVAR0.rbc_Items>
+	SERV.LOG runebook_convert: linked books <dVAR0.rbc_Linked> (source missing <dVAR0.rbc_LinkMissing>, temporary runes deleted <dVAR0.rbc_Temp>), copies <dVAR0.rbc_Copies> (source missing <dVAR0.rbc_CopyMissing>)
+	SERV.LOG runebook_convert: old rune event (ei_runebook_rune) removed from <dVAR0.rbc_Events> runes of <LOCAL.Rune>
+	SERV.LOG runebook_convert: done, save the world now (SAVE), then switch to the new script pack
+ELSE
+	SERV.LOG runebook_convert: runes to add <dVAR0.rbc_Runes> (with a database row <dVAR0.rbc_DbRunes>, without <dVAR0.rbc_Orphans>), renamed labels <dVAR0.rbc_Labels>, books with charges <dVAR0.rbc_Charges>
+	SERV.LOG runebook_convert: would be put aside: runes over the book's room (<dVAR0.rbc_Capacity>) <dVAR0.rbc_Aside>, blank or stacked runes and other items <dVAR0.rbc_Items>
+	SERV.LOG runebook_convert: linked books <dVAR0.rbc_Linked> (source missing <dVAR0.rbc_LinkMissing>, temporary runes <dVAR0.rbc_Temp>), copies <dVAR0.rbc_Copies> (source missing <dVAR0.rbc_CopyMissing>)
+	SERV.LOG runebook_convert: runes of <LOCAL.Rune> with the old rune event (ei_runebook_rune), in and out of books: <dVAR0.rbc_Events>
+	SERV.LOG runebook_convert: report done; to convert, run f_runebook_convert again with 1 as the first argument (the other arguments the same)
+ENDIF
+f_rbconv_reset
+
+
+[FUNCTION f_rbconv_reset]
+// Sayaçları siler (VAR0.x=0 değişkeni siler)
+VAR0.rbc_Mode=0
+VAR0.rbc_PerPage=0
+VAR0.rbc_MaxPages=0
+VAR0.rbc_MaxRunes=0
+VAR0.rbc_Capacity=0
+VAR0.rbc_Books=0
+VAR0.rbc_Already=0
+VAR0.rbc_Sierra=0
+VAR0.rbc_Northern=0
+VAR0.rbc_Plain=0
+VAR0.rbc_Runes=0
+VAR0.rbc_DbRunes=0
+VAR0.rbc_Orphans=0
+VAR0.rbc_Labels=0
+VAR0.rbc_Pages=0
+VAR0.rbc_Charges=0
+VAR0.rbc_Aside=0
+VAR0.rbc_Items=0
+VAR0.rbc_Linked=0
+VAR0.rbc_LinkMissing=0
+VAR0.rbc_Temp=0
+VAR0.rbc_Copies=0
+VAR0.rbc_CopyMissing=0
+VAR0.rbc_Events=0
+
+
+[FUNCTION f_rbconv_book]
+// Kitapta çalışır: bir eski kitabı çevirir (kip 1) ya da sayar (kip 0). Bağlı kitaplar f_rbconv_linked'te.
+IF (<TYPE> == t_runebook)
+	VAR0.rbc_Already += 1
+	RETURN 0
+ENDIF
+IF !(<ISBLANK <TAG0.LINK>>)
+	RETURN 0
+ENDIF
+VAR0.rbc_Books += 1
+LOCAL.Mode=<VAR0.rbc_Mode>
+
+// Kitabın içindekiler (FORCONT sondan başa dolaşır: LOCAL.It<N> en eskisi)
+LOCAL.N=0
+FORCONT <UID> 0
+	LOCAL.N += 1
+	LOCAL.It<dLOCAL.N>=<UID>
+ENDFOR
+
+// Kopya kitabın rune'ları kaynağın rune'larının kopyasıdır (yeni UID'li): sırası ve adları kaynağın satırlarından,
+//  rune'un noktasıyla eşlenir; kopyaya sonradan eklenenler kendi satırlarından.
+LOCAL.Copy=0
+REF3=<UID>
+IF !(<ISBLANK <TAG0.COPY>>)
+	LOCAL.Copy=1
+	REF3=<TAG0.COPY>
+	IF !(<REF3.ISVALID>)
+		REF3=<UID>
+	ENDIF
+ENDIF
+
+// Eski sayfa sayısı (Northern) ve şarj
+LOCAL.Pages=1
+IF (<TAG0.RUNEBOOK_PAGE> > 1)
+	LOCAL.Pages=<TAG0.RUNEBOOK_PAGE>
+ENDIF
+IF (<LOCAL.Pages> > <VAR0.rbc_MaxPages>)
+	LOCAL.Pages=<VAR0.rbc_MaxPages>
+ENDIF
+IF (<MOREX> > 0)
+	VAR0.rbc_Charges += 1
+ENDIF
+
+IF (<LOCAL.Mode> == 1)
+	TYPE=t_runebook
+	MAXRUNES=<dVAR0.rbc_MaxRunes>
+	RUNESPERPAGE=<dVAR0.rbc_PerPage>
+	MAXPAGES=<dVAR0.rbc_MaxPages>
+	PAGES=<dLOCAL.Pages>
+ENDIF
+
+// Veritabanının satırları (Sierra'nın kitap başına tablosu, yoksa Northern'in ortak tablosu), satırın sırasıyla: önce
+//  kitabın (kopyada kaynağın, noktayla), sonra kopyanın kendi satırları
+LOCAL.InBook=0
+LOCAL.Kind=0
+FOR Pass 1 2
+	IF (<LOCAL.Pass> == 2)
+		IF !(<LOCAL.Copy>) || (<REF3.UID> == <UID>)
+			BREAK
+		ENDIF
+		REF3=<UID>
+		LOCAL.ByPoint=0
+	ELSE
+		LOCAL.ByPoint=<LOCAL.Copy>
+	ENDIF
+	LOCAL.Model=1
+	LOCAL.Db=LDB.runebooks
+	LOCAL.Rows=<REF3.f_rbconv_rows 1>
+	IF (<LOCAL.Rows> == 0)
+		LOCAL.Model=2
+		LOCAL.Db=LDB
+		LOCAL.Rows=<REF3.f_rbconv_rows 2>
+	ENDIF
+	IF (<LOCAL.Rows> > 0) && (<LOCAL.Kind> == 0)
+		LOCAL.Kind=<LOCAL.Model>
+	ENDIF
+	IF (<LOCAL.Rows> > 0)
+		FOR R 0 <EVAL <LOCAL.Rows>-1>
+			LOCAL.Rune=0
+			IF (<LOCAL.ByPoint>)
+				LOCAL.X=<<LOCAL.Db>.ROW.<dLOCAL.R>.rune_morex>
+				LOCAL.Y=<<LOCAL.Db>.ROW.<dLOCAL.R>.rune_morey>
+				LOCAL.Z=<<LOCAL.Db>.ROW.<dLOCAL.R>.rune_morez>
+				LOCAL.M=<<LOCAL.Db>.ROW.<dLOCAL.R>.rune_morem>
+				LOCAL.J=<LOCAL.N>
+				WHILE (<LOCAL.J> > 0)
+					REF1=<LOCAL.It<dLOCAL.J>>
+					LOCAL.J -= 1
+					IF !(<REF1.ISVALID>)
+						CONTINUE
+					ELIF (<LOCAL.Used_<REF1.UID>>) || (<REF1.CONT> != <UID>) || (<REF1.TYPE> != t_rune)
+						CONTINUE
+					ELIF (<REF1.MOREX> != <LOCAL.X>) || (<REF1.MOREY> != <LOCAL.Y>) || (<REF1.MOREZ> != <LOCAL.Z>) || (<REF1.MOREM> != <LOCAL.M>)
+						CONTINUE
+					ENDIF
+					LOCAL.Rune=<REF1.UID>
+					BREAK
+				ENDWHILE
+			ELSE
+				LOCAL.Rune=<<LOCAL.Db>.ROW.<dLOCAL.R>.rune_uid>
+			ENDIF
+			REF1=<LOCAL.Rune>
+			IF !(<REF1.ISVALID>)
+				CONTINUE
+			ELIF (<LOCAL.Used_<REF1.UID>>) || (<REF1.CONT> != <UID>) || (<REF1.TYPE> != t_rune) || (<REF1.AMOUNT> != 1) || (<REF1.MOREX> <= 0)
+				CONTINUE
+			ENDIF
+			LOCAL.Used_<REF1.UID>=1
+			LOCAL.Page=0
+			IF (<LOCAL.Model> == 2)
+				LOCAL.Page=<EVAL <<LOCAL.Db>.ROW.<dLOCAL.R>.page>>
+			ENDIF
+			// Görünen ad: önekler (re: Sierra, rn: Northern; Northern'de üst üste) atılır
+			LOCAL.Text="<<LOCAL.Db>.ROW.<dLOCAL.R>.region_text>"
+			LOCAL.Renamed=0
+			WHILE (<STRSTARTSWITH re:,<LOCAL.Text>>) || (<STRSTARTSWITH rn:,<LOCAL.Text>>)
+				LOCAL.Text="<STRTRIM <STRAFTER :,<LOCAL.Text>>>"
+				LOCAL.Renamed=1
+			ENDWHILE
+			VAR0.rbc_DbRunes += 1
+			LOCAL.InBook += 1
+			IF (<LOCAL.Mode> == 1)
+				f_rbconv_place <REF1.UID>,<dLOCAL.Page>,<LOCAL.Text>
+			ELIF (<LOCAL.Renamed>)
+				VAR0.rbc_Labels += 1
+			ENDIF
+		ENDFOR
+	ENDIF
+ENDFOR
+IF (<LOCAL.Kind> == 1)
+	VAR0.rbc_Sierra += 1
+ELIF (<LOCAL.Kind> == 2)
+	VAR0.rbc_Northern += 1
+ELSE
+	VAR0.rbc_Plain += 1
+ENDIF
+
+// Kitapta kalanlar: satırı olmayan rune'lar ve öteki eşyalar, kitaptaki sırayla
+LOCAL.I=<LOCAL.N>
+WHILE (<LOCAL.I> > 0)
+	REF1=<LOCAL.It<dLOCAL.I>>
+	LOCAL.I -= 1
+	IF !(<REF1.ISVALID>)
+		CONTINUE
+	ELIF (<LOCAL.Used_<REF1.UID>>) || (<REF1.CONT> != <UID>)
+		CONTINUE
+	ELIF (<REF1.TYPE> == t_rune) && (<REF1.AMOUNT> == 1) && (<REF1.MOREX> > 0)
+		VAR0.rbc_Orphans += 1
+		LOCAL.InBook += 1
+		IF (<LOCAL.Mode> == 1)
+			f_rbconv_place <REF1.UID>,0,
+		ENDIF
+	ELSE
+		VAR0.rbc_Items += 1
+		IF (<LOCAL.Mode> == 1)
+			f_rbconv_aside <REF1.UID>,item
+		ENDIF
+	ENDIF
+ENDWHILE
+
+IF (<LOCAL.Mode> == 0)
+	VAR0.rbc_Runes += <LOCAL.InBook>
+	IF (<LOCAL.InBook> > <VAR0.rbc_Capacity>)
+		VAR0.rbc_Aside += <EVAL <LOCAL.InBook>-<VAR0.rbc_Capacity>>
+		SERV.LOG runebook_convert: book <UID> (<NAME>) has <dLOCAL.InBook> runes, <dVAR0.rbc_Capacity> fit; the rest will be put aside
+	ENDIF
+	RETURN 0
+ENDIF
+
+// Kitabın kendisi: ad, şarj, eski TAG'ler; sınırlar yeni tanımdan gelsin diye kitaptan silinir (sayfa sayısı kalır)
+IF !(<ISBLANK <TAG0.NAME>>)
+	NAME=<TAG0.NAME>
+ENDIF
+IF (<MOREX> > 0)
+	IF (<MOREX> > <MAXCHARGES>)
+		MAXCHARGES=<dMOREX>
+	ENDIF
+	CHARGES=<dMOREX>
+	MOREX=0
+ENDIF
+MORE2=0
+TAG0.NAME=
+TAG0.RUNEBOOK_PAGE=
+TAG0.RUNEBOOK_LASTPAGE=
+TAG0.RUNEBOOK_PAGE_INDEX=
+MAXRUNES=
+RUNESPERPAGE=
+MAXPAGES=
+MAXCHARGES=
+SERV.LOG runebook_convert: book <UID> (<NAME>): <dRUNECOUNT> runes on <dPAGES> pages<QVAL (<CHARGES> > 0) ? , <dCHARGES> charges:>
+
+
+[FUNCTION f_rbconv_rows]
+// Kitapta çalışır. ARGS: <model> (1 Sierra: LDB.runebooks, tablo kitabın UUID'si; 2 Northern: LDB, tablo 'runebooks').
+//  Kitabın rune satırlarını sorgular (sonuç bağlantının ROW'unda); RETURN satır sayısı, tablo ya da bağlantı yoksa 0.
+IF (<ARGV[0]> == 1)
+	IF !(<LDB.runebooks.CONNECTED>)
+		RETURN 0
+	ELIF (<STRLENGTH <UUID>> == 0)
+		RETURN 0
+	ENDIF
+	LDB.runebooks.QUERY SELECT name FROM sqlite_master WHERE type='table' AND name='<UUID>'
+	IF (<LDB.runebooks.ROW.NUMROWS> == 0)
+		RETURN 0
+	ENDIF
+	LDB.runebooks.QUERY SELECT rune_uid, rune_morex, rune_morey, rune_morez, rune_morem, region_text FROM '<UUID>' WHERE rune_uid IS NOT NULL AND rune_uid != '' ORDER BY id
+	RETURN <EVAL <LDB.runebooks.ROW.NUMROWS>>
+ENDIF
+IF !(<LDB.CONNECTED>)
+	RETURN 0
+ENDIF
+LDB.QUERY SELECT name FROM sqlite_master WHERE type='table' AND name='runebooks'
+IF (<LDB.ROW.NUMROWS> == 0)
+	RETURN 0
+ENDIF
+LDB.QUERY SELECT rune_uid, rune_morex, rune_morey, rune_morez, rune_morem, region_text, IFNULL(page,1) AS page FROM 'runebooks' WHERE runebook_uid='<UID>' AND rune_uid IS NOT NULL AND rune_uid != '' ORDER BY IFNULL(page,1), IFNULL(ordering,0), id
+RETURN <EVAL <LDB.ROW.NUMROWS>>
+
+
+[FUNCTION f_rbconv_place]
+// Kitapta çalışır (kip 1). ARGS: <rune>,<sayfa>,<eski görünen ad>. Rune'u kayıt yapar, sığmazsa kenara koyar.
+REF1=<ARGV[0]>
+LOCAL.Page=<EVAL <ARGV[1]>>
+LOCAL.Text="<STRAFTER ",",<STRAFTER ",",<ARGS>>>"
+// Eski rune'un veritabanı olayı (ei_runebook_rune): rune silinirken satırını silmesin, veritabanı yedek kalsın
+IF (<STRCONTAINS ei_runebook_rune,<REF1.EVENTS>>)
+	REF1.EVENTS -ei_runebook_rune
+ENDIF
+IF (<LOCAL.Page> > <VAR0.rbc_MaxPages>)
+	LOCAL.Page=0
+ENDIF
+WHILE (<LOCAL.Page> > <PAGES>)
+	PAGEADD
+	IF (<RUNEERROR>)
+		LOCAL.Page=0
+		BREAK
+	ENDIF
+	VAR0.rbc_Pages += 1
+ENDWHILE
+RUNEADD <REF1.UID>,<dLOCAL.Page>
+IF (<RUNEERROR> == 2) || (<RUNEERROR> == 3)
+	RUNEADD <REF1.UID>,0
+ENDIF
+// Dolu: rune sınırı değilse yeni sayfa
+WHILE (<RUNEERROR> == 1) && (<PAGES> < <MAXPAGES>)
+	IF (<MAXRUNES> > 0) && (<RUNECOUNT> >= <MAXRUNES>)
+		BREAK
+	ENDIF
+	PAGEADD
+	IF (<RUNEERROR>)
+		BREAK
+	ENDIF
+	VAR0.rbc_Pages += 1
+	RUNEADD <REF1.UID>,0
+ENDWHILE
+IF (<RUNEERROR>)
+	f_rbconv_aside <REF1.UID>,rune
+	RETURN 0
+ENDIF
+VAR0.rbc_Runes += 1
+LOCAL.Id=<RUNELAST>
+// Eski görünen ad kaydın varsayılan adından farklıysa kaydın adı olur
+IF (<STRLENGTH <LOCAL.Text>> > 0)
+	LOCAL.Label="<RUNEID.<dLOCAL.Id>.LABEL>"
+	LOCAL.Same=0
+	IF (<STRLENGTH <LOCAL.Label>> == <STRLENGTH <LOCAL.Text>>)
+		LOCAL.Same=<STRSTARTSWITH "<LOCAL.Label>",<LOCAL.Text>>
+	ENDIF
+	IF !(<LOCAL.Same>)
+		RUNEID.<dLOCAL.Id>.LOCALNAME=<LOCAL.Text>
+		VAR0.rbc_Labels += 1
+	ENDIF
+ENDIF
+RETURN <LOCAL.Id>
+
+
+[FUNCTION f_rbconv_aside]
+// Kitapta çalışır. ARGS: <eşya>,<rune|item>. Eşyayı kitabın bulunduğu yere koyar: kitabın container'ı, karakterin
+//  çantası (karakter UID'si verilen CONT çantaya koyar) ya da kitabın yeri.
+REF1=<ARGV[0]>
+IF !(<REF1.ISVALID>)
+	RETURN 0
+ENDIF
+IF (<STRCONTAINS ei_runebook_rune,<REF1.EVENTS>>)
+	REF1.EVENTS -ei_runebook_rune
+ENDIF
+IF (STRCMPI(<ARGV[1]>,rune) == 0)
+	VAR0.rbc_Aside += 1
+ENDIF
+REF2=<CONT>
+IF (<REF2.ISVALID>)
+	REF1.CONT=<REF2.UID>
+	SERV.LOG runebook_convert: book <UID> (<NAME>): <ARGV[1]> <REF1.UID> (<REF1.NAME>) did not go into the book, put into <REF2.UID> (<REF2.NAME>)
+ELSE
+	REF1.P=<P>
+	SERV.LOG runebook_convert: book <UID> (<NAME>): <ARGV[1]> <REF1.UID> (<REF1.NAME>) did not go into the book, put on the ground at <P>
+ENDIF
+
+
+[FUNCTION f_rbconv_copy]
+// Kitapta çalışır: çevrilmiş kopya kitabın COPYOF'u (kaynağın BOOKID'i; kaynağı yoksa 1, sadece işaret)
+IF (<ISBLANK <TAG0.COPY>>) || !(<ISBLANK <TAG0.LINK>>)
+	RETURN 0
+ELIF (<VAR0.rbc_Mode> == 1) && (<TYPE> != t_runebook)
+	RETURN 0
+ENDIF
+VAR0.rbc_Copies += 1
+// Kaynak: çevrilmiş kitap; raporda 1. adımın çevireceği, bağsız aynı tanımdan kitap
+REF1=<TAG0.COPY>
+LOCAL.Ok=0
+IF (<REF1.ISVALID>)
+	IF (<REF1.UID> != <UID>)
+		IF (<REF1.TYPE> == t_runebook)
+			LOCAL.Ok=1
+		ELIF (<VAR0.rbc_Mode> != 1) && (<REF1.BASEID> == <BASEID>) && (<ISBLANK <REF1.TAG0.LINK>>)
+			LOCAL.Ok=1
+		ENDIF
+	ENDIF
+ENDIF
+IF !(<LOCAL.Ok>)
+	VAR0.rbc_CopyMissing += 1
+ENDIF
+IF (<VAR0.rbc_Mode> != 1)
+	RETURN 0
+ENDIF
+IF (<LOCAL.Ok>)
+	COPYOF=<REF1.BOOKID>
+ELSE
+	COPYOF=1
+	SERV.LOG runebook_convert: copy <UID> (<NAME>): source book <TAG0.COPY> is missing, marked as a copy only
+ENDIF
+TAG0.COPY=
+
+
+[FUNCTION f_rbconv_linked]
+// Kitapta çalışır: bağlı eski kitap. İçindeki rune'lar recall'un geçici rune'larıdır (silinir); kitap kaynağına bağlanır.
+IF (<TYPE> == t_runebook) || (<ISBLANK <TAG0.LINK>>)
+	RETURN 0
+ENDIF
+VAR0.rbc_Linked += 1
+LOCAL.Mode=<VAR0.rbc_Mode>
+// Kaynak: çevrilmiş kitap; raporda (kaynak henüz çevrilmedi) 1. adımın çevireceği, bağsız aynı tanımdan kitap
+REF2=<TAG0.LINK>
+LOCAL.Ok=0
+IF (<REF2.ISVALID>)
+	IF (<REF2.UID> != <UID>)
+		IF (<REF2.TYPE> == t_runebook)
+			LOCAL.Ok=1
+		ELIF (<LOCAL.Mode> != 1) && (<REF2.BASEID> == <BASEID>) && (<ISBLANK <REF2.TAG0.LINK>>)
+			LOCAL.Ok=1
+		ENDIF
+	ENDIF
+ENDIF
+
+LOCAL.N=0
+FORCONT <UID> 0
+	LOCAL.N += 1
+	LOCAL.It<dLOCAL.N>=<UID>
+ENDFOR
+LOCAL.I=<LOCAL.N>
+WHILE (<LOCAL.I> > 0)
+	REF1=<LOCAL.It<dLOCAL.I>>
+	LOCAL.I -= 1
+	IF !(<REF1.ISVALID>)
+		CONTINUE
+	ELIF (<REF1.TYPE> == t_rune)
+		VAR0.rbc_Temp += 1
+		IF (<LOCAL.Mode> == 1)
+			IF (<STRCONTAINS ei_runebook_rune,<REF1.EVENTS>>)
+				REF1.EVENTS -ei_runebook_rune
+			ENDIF
+			REF1.REMOVE
+		ENDIF
+	ELSE
+		VAR0.rbc_Items += 1
+		IF (<LOCAL.Mode> == 1)
+			f_rbconv_aside <REF1.UID>,item
+		ENDIF
+	ENDIF
+ENDWHILE
+
+IF !(<LOCAL.Ok>)
+	VAR0.rbc_LinkMissing += 1
+ENDIF
+IF (<LOCAL.Mode> != 1)
+	RETURN 0
+ENDIF
+TYPE=t_runebook
+IF !(<ISBLANK <TAG0.NAME>>)
+	NAME=<TAG0.NAME>
+ENDIF
+MORE2=0
+TAG0.NAME=
+TAG0.RUNEBOOK_PAGE=
+TAG0.RUNEBOOK_LASTPAGE=
+TAG0.RUNEBOOK_PAGE_INDEX=
+TAG0.COPY=
+LOCAL.Source=<TAG0.LINK>
+TAG0.LINK=
+IF (<LOCAL.Ok>)
+	BOOKLINK <REF2.UID>
+	IF (<RUNEERROR>)
+		SERV.LOG runebook_convert: linked book <UID> (<NAME>): link to <REF2.UID> (<REF2.NAME>) refused (RUNEERROR <dRUNEERROR>), left as an empty book
+	ELSE
+		SERV.LOG runebook_convert: linked book <UID> (<NAME>): linked to <REF2.UID> (<REF2.NAME>)
+	ENDIF
+ELSE
+	SERV.LOG runebook_convert: linked book <UID> (<NAME>): source book <LOCAL.Source> is missing or not converted, left as an empty book
+ENDIF
+
+
+[FUNCTION f_rbconv_event]
+// Rune'da çalışır: eski runebook'un olayı (ei_runebook_rune) kaldırılır; raporda sayılır.
+IF (<STRCONTAINS ei_runebook_rune,<EVENTS>>)
+	VAR0.rbc_Events += 1
+	IF (<VAR0.rbc_Mode> == 1)
+		EVENTS -ei_runebook_rune
+	ENDIF
+ENDIF
+
+
+[EOF]
