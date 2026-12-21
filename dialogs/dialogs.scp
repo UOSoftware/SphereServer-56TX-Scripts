@@ -71,6 +71,63 @@ group id                                                                        
 // 400x300 piksellik pencere, haritanın 1300-1700 X / 1550-1850 Y aralığını gösterir ve oyuncu tam ortada olur.
 maparea x y w h mapIndex haritaX haritaY haritaBitiX haritaBitiY // sadece uosoft son surum clientlerde gecerli.
 
+SELECT (açılır liste; sadece TX client'ına gider, docs/ClientApi.md Bölüm 39)
+select x y w h renk kimlik bayraklar ["yer tutucu"] [seçili değer]  // Açılır liste başlatır; seçenekleri altındaki option/optiontile satırları
+option değer metin                                                   // Seçenek: ilk kelime değer (script'e döner), satırın geri kalanı görünen metin
+optiontile değer resim resim_rengi metin                             // Resimli seçenek (TILEPICHUE gibi): resim numara ya da ITEMDEF adı, renk 0 kendi rengi
+endselect                                                            // Listeyi bitirir; bitmeyen liste gönderilmez
+// x y        : DORIGIN'e göre (+10 gibi de yazılır), w h kapalı listenin boyu, renk metnin rengi
+// kimlik     : 1-4294967295, dialog'da tekil; düğme numaralarıyla karışmaz (düğme 1 ile liste 1 ayrı şeyler)
+// bayraklar  : 0 düz, 01 listede arama kutusu, 02 seçilince dialog cevaplanır (ON=@SELECT), 03 ikisi
+//              Sonrasında bir argüman (yer tutucu ya da seçili değer) yazılacaksa bayrak yazılmalı (0 bile olsa).
+// yer tutucu : tırnak içinde, seçim yokken görünür ("Seçiniz..."); "" yok. Seçili değerden önce yazılır.
+// seçili     : açılışta seçili gelecek seçeneğin değeri; bulunmazsa ya da boşsa liste seçimsiz açılır.
+//              Sayılar sayı olarak karşılaştırılır (0485 ile 1157 aynı), kelimeler harf büyüklüğüne bakılmadan.
+// SELECT ile ENDSELECT arasında IF, FOR, WHILE ve LOCAL çalışır (seçenekler üretilebilir); PAGE yazılmaz.
+//
+// Seçim düğmenin bölümünde (PREBUTTON'da da) okunur, hangi düğmeye basılırsa basılsın:
+//   <ARGSEL.kimlik>        seçilen değer (seçim yoksa boş)
+//   <ARGSEL.kimlik.INDEX>  seçilenin sırası, 1'den (0 seçim yok)
+//   <ARGSEL.kimlik.TEXT>   seçilenin metni
+//   <ARGSEL>               dialog'daki liste sayısı
+//   <ARGSEL.CHANGED>       dialog'u cevaplayan liste (bayrak 02), düğmeye basıldıysa 0
+// Kimlik defname de olabilir: <ARGSEL.sel_renk>.
+// Bayrak 02'li liste seçilince düğmeye basılmış gibi dialog kapanır ve ON=@SELECT çalışır: ARGN1 listenin kimliği.
+//   Genellikle dialog yeni seçimle yeniden açılır (birine bağlı ikinci liste gibi).
+//
+// Örnek:
+// [DIALOG d_elbise]
+// 0,0
+// RESIZEPIC 0 0 9200 300 200
+// DTEXT 20 20 0481 Renk:
+// SELECT 80 20 180 22 0 1 01 "Seçiniz..." <SRC.TAG0.ElbiseRengi>
+// OPTION 0481 Mavi
+// OPTION 0485 Kırmızı
+// OPTIONTILE 0496 01517 0496 Yeşil gömlek
+// ENDSELECT
+// DTEXT 20 60 0481 Beden:
+// SELECT 80 60 180 22 0 2 02 "" <SRC.TAG0.Beden>
+// FOR 1 5
+//     OPTION <dLOCAL._FOR> <dLOCAL._FOR>. beden
+// ENDFOR
+// ENDSELECT
+// BUTTON 120 150 247 248 1 0 1
+//
+// [DIALOG d_elbise BUTTON]
+// ON=0
+// ON=1
+// IF (<ARGSEL.1.INDEX> == 0)
+//     SRC.DIALOG d_elbise
+//     RETURN 1
+// ENDIF
+// SRC.TAG0.ElbiseRengi=<ARGSEL.1>
+// SRC.TAG0.Beden=<ARGSEL.2>
+// ON=@SELECT
+// // Beden listesi (02) değişti: ARGN1 = 2; seçimleri tutup dialog'u yeniden aç.
+// SRC.TAG0.ElbiseRengi=<ARGSEL.1>
+// SRC.TAG0.Beden=<ARGSEL.2>
+// SRC.DIALOG d_elbise
+
 
 
 [FUNCTION RESIZE]

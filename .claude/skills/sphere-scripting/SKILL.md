@@ -230,6 +230,14 @@ RETURN 1
   ARGN2/ARGN3 alanın içindeki nokta. Eşya oyuncunun imlecindedir, çantasında değil: script onu koyar (`CONT=`),
   harcar (`CONSUME`) ya da siler; bırakırsa ve PREBUTTON `RETURN 1` dönerse eşya geldiği yere döner. Örneği paketin
   `d_runebook`'u (`f_runebook_dropitem`).
+- Açılır liste (sadece TX client'ına gider): `select x y w h renk kimlik bayraklar ["yer tutucu"] [seçili değer]`,
+  seçenekler `option değer metin` ya da resimli `optiontile değer resim resim_rengi metin`, sonda `endselect`.
+  Bayraklar `01` aramalı, `02` seçilince dialog cevaplanır; sonraki argüman varsa bayrak yazılır (`0`). Yer tutucu
+  tırnakla ve seçili değerden önce (seçili değer boş gelebilir: `<SRC.TAG0.Renk>`). Değer tek kelime, metin satırın
+  geri kalanı; arada IF/FOR çalışır, `PAGE` yazılmaz. Kimlik düğmelerden ayrı: düğme bölümünde `<ARGSEL.kimlik>`
+  seçilen değer (yoksa boş), `<ARGSEL.kimlik.INDEX>` sırası (0 seçim yok), `<ARGSEL.kimlik.TEXT>` metni. `02`'li liste
+  seçilince `ON=@SELECT` çalışır (ARGN1 ve `<ARGSEL.CHANGED>` listenin kimliği; dialog kapanır, genellikle yeniden
+  açılır). Örnekler paketin `dialogs/dialogs.scp`'sinin `[COMMENT]`'inde.
 - `[SPEECH spk_x]`: `ON=*kelime*` kalıpları (`ON=*hello*`), gövdede `SRC` konuşan, `<ARGS>` cümle; NPC'ye `TSPEECH` ya da
   `SPEECH +spk_x`. Ini `SpeechNpc` herkese verir; karaktere uyan ini listeleri `<INISPEECH>`, `<ISINISPEECH.spk_x>`,
   kendi ve CHARDEF'inin konuşmaları `<ISSPEECH.spk_x>`, `<ISTSPEECH.spk_x>`. `[TEMPLATE t_x]`: `ITEM=i_x`, `ITEM={i_a 2 i_b 1}`,
