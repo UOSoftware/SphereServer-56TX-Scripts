@@ -21,7 +21,8 @@ gumppic x,y,gump,hue                            // Add gump picture (required cl
 gumppictiled x,y,width,height,gump              // Add repeated gump pictures to fill the given area
 picinpic x,y,gump,spritex,spritey,width,height  // Add sprite picture (required client >= 7.0.80.0)
 tilepic x,y,itemid                              // Add item picture from tiledata.mul
-tilepichue x,y,itemid,hue                       // Add hued item picture from tiledata.mul
+tilepichue x,y,itemid,hue[,hareket]             // Add hued item picture from tiledata.mul; hareket 1: resim animdata'daki kareleriyle döner (sadece TX client'ı, docs/ClientApi.md Bölüm 40)
+// gumppic ve tilepichue'nün rengi öteki sayılar gibi okunur: başında 0 onaltılık (0481 = 1153), defname ve <EVAL> de olur.
 
 TEXTS
 text x,y,color,index (OBSOLETE)                                               // Add text (index-based)
@@ -40,7 +41,7 @@ xmfhtmltok x,y,width,height,hasbackground,hasscrollbar,color,clilocid,@args@  //
 
 BUTTONS
 button x,y,unpressed_gump,pressed_gump,ispressable,destpage,id                                    // Add button
-buttontileart x,y,unpressed_gump,pressed_gump,ispressable,destpage,id,tileid,tilehue,tilex,tiley  // Add button with tilepic on top
+buttontileart x,y,unpressed_gump,pressed_gump,ispressable,destpage,id,tileid,tilehue,tilex,tiley[,hareket]  // Add button with tilepic on top; hareket 1: resim döner (sadece TX client'ı)
 radio x,y,unchecked_gump,checked_gump,ispressed,id                                                // Add radio button
 checkbox x,y,unchecked_gump,checked_gump,ispressed,checkid                                        // Add checkbox button
 group id                                                                                          // Group a bunch of radios/checkboxes
@@ -78,7 +79,8 @@ optiontile değer resim resim_rengi metin                             // Resimli
 endselect                                                            // Listeyi bitirir; bitmeyen liste gönderilmez
 // x y        : DORIGIN'e göre (+10 gibi de yazılır), w h kapalı listenin boyu, renk metnin rengi
 // kimlik     : 1-4294967295, dialog'da tekil; düğme numaralarıyla karışmaz (düğme 1 ile liste 1 ayrı şeyler)
-// bayraklar  : 0 düz, 01 listede arama kutusu, 02 seçilince dialog cevaplanır (ON=@SELECT), 03 ikisi
+// bayraklar  : 0 düz, 01 listede arama kutusu, 02 seçilince dialog cevaplanır (ON=@SELECT), 03 ikisi,
+//              04 optiontile'ların resimleri döner (tilepichue'nün hareket bayrağı gibi); bayraklar toplanır (07 hepsi)
 //              Sonrasında bir argüman (yer tutucu ya da seçili değer) yazılacaksa bayrak yazılmalı (0 bile olsa).
 // yer tutucu : tırnak içinde, seçim yokken görünür ("Seçiniz..."); "" yok. Seçili değerden önce yazılır.
 // seçili     : açılışta seçili gelecek seçeneğin değeri; bulunmazsa ya da boşsa liste seçimsiz açılır.

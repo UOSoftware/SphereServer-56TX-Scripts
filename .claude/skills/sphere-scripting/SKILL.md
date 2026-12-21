@@ -225,6 +225,10 @@ RETURN 1
   göre; `SRC` oyuncu). `[DIALOG d_x BUTTON]` bölümünde `ON=kod` (tek) ya da `ON=1 999` aralık, basılan `<ARGN1>`,
   metin kutuları `<ARGTXT[id]>`, işaretler `<ARGCHK[id]>`. `[DIALOG d_x TEXT]` eski biçim metin listesi. Oyuncuya
   `SRC.DIALOG d_x` (ya da `DIALOG d_x` karakterde), kapatmak `DIALOGCLOSE d_x`.
+- Göstergelerin sayıları (renk dahil: `gumppic x y gump renk`, `tilepichue x y resim renk`) script'in kuralıyla okunur:
+  başında 0 onaltılık (`0481` = 1153), defname ve `<EVAL>` olur. Eşya resminin sonundaki `1` resmi animdata'daki
+  kareleriyle döndürür (sadece TX client'ı; öteki client'larda durgun): `tilepichue x y resim renk 1`,
+  `buttontileart ... resim renk resim_x resim_y 1`; açılır listede `select`'in `04` bayrağı `optiontile`'ları döndürür.
 - Eşya bırakılan alan `dropbox x y w h kod` (sadece TX client'ına gider, öteki client'larda yok): oyuncu alana eşya
   bırakınca düğme bölümünün `ON=kod`'u çalışır (PREBUTTON da), ARGO eşya (düğmeye basılınca boş: `IF !(<ARGO>)`),
   ARGN2/ARGN3 alanın içindeki nokta. Eşya oyuncunun imlecindedir, çantasında değil: script onu koyar (`CONT=`),
@@ -232,8 +236,8 @@ RETURN 1
   `d_runebook`'u (`f_runebook_dropitem`).
 - Açılır liste (sadece TX client'ına gider): `select x y w h renk kimlik bayraklar ["yer tutucu"] [seçili değer]`,
   seçenekler `option değer metin` ya da resimli `optiontile değer resim resim_rengi metin`, sonda `endselect`.
-  Bayraklar `01` aramalı, `02` seçilince dialog cevaplanır; sonraki argüman varsa bayrak yazılır (`0`). Yer tutucu
-  tırnakla ve seçili değerden önce (seçili değer boş gelebilir: `<SRC.TAG0.Renk>`). Değer tek kelime, metin satırın
+  Bayraklar `01` aramalı, `02` seçilince dialog cevaplanır, `04` resimler döner; sonraki argüman varsa bayrak yazılır
+  (`0`). Yer tutucu tırnakla ve seçili değerden önce (seçili değer boş gelebilir: `<SRC.TAG0.Renk>`). Değer tek kelime, metin satırın
   geri kalanı; arada IF/FOR çalışır, `PAGE` yazılmaz. Kimlik düğmelerden ayrı: düğme bölümünde `<ARGSEL.kimlik>`
   seçilen değer (yoksa boş), `<ARGSEL.kimlik.INDEX>` sırası (0 seçim yok), `<ARGSEL.kimlik.TEXT>` metni. `02`'li liste
   seçilince `ON=@SELECT` çalışır (ARGN1 ve `<ARGSEL.CHANGED>` listenin kimliği; dialog kapanır, genellikle yeniden
