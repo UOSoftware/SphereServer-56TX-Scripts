@@ -1236,14 +1236,19 @@ EN: 56TX. Called for every finding the TX client reports about its own process (
                              the client disconnected by itself): CheatEngine:Module:<file> its library is inside the
                              client (the speed hack works so; the strongest), CheatEngine:Process:<name> it is
                              running, CheatEngine:Driver:<device> its kernel driver is loaded, CheatEngine:Window a
-                             visible window has "cheat engine" in its title and its program is Cheat Engine (known
-                             by the exe's version info, a renamed exe too; since TX plan 4.50 a browser page or a
-                             folder window with that title does not count; the title is not sent). Process and
-                             Window say Cheat Engine is open, not that it is attached to the client. Blocked
-                             programs (the client's defaults and [BLOCKEDPROGRAM];
+                             program that has a window is Cheat Engine (known by the exe's version info; since TX
+                             plan 4.52 the window's title is not looked at: a renamed exe, a changed title and a
+                             hidden window match too, a browser page or a folder window titled so does not; neither
+                             the title nor the exe's name is sent). Process and Window say Cheat Engine is open,
+                             not that it is attached to the client; a Cheat Engine with edited version info or
+                             built under another name is seen only by what it does (Handle:, Hook, SpeedHack:).
+                             Blocked programs (the client's defaults and [BLOCKEDPROGRAM];
                              before TX plan 4.34 the client disconnected by itself): BlockedProgram:<exe> a process
                              that matches a rule runs (the rule's file name), BlockedWindow:<title> a visible window
-                             matches a rule's title (the rule's title, not the window's). Speed hack (TX plan 4.35;
+                             matches a rule's title and its program is the rule's program (since TX plan 4.52: the
+                             exe's name or version info carries the title, or the exe has no name in its version
+                             info; a folder or a browser tab titled so does not count; the rule's title is sent,
+                             not the window's). Speed hack (TX plan 4.35;
                              before it the client warned at 2 and disconnected at 5): SpeedHack:2 and SpeedHack:5
                              the game clock ran faster than the kernel clock in that many 3 second windows; sent
                              again on every new game connection. Autoclicker (TX plan 4.39; before it the client
@@ -1323,16 +1328,21 @@ TR: 56TX. TX client'ının kendi süreci hakkında bildirdiği her bulgu için �
                              (imzasız çekirdek sürücüsü yüklenebilir). Cheat Engine (TX planı 4.33'ten önce client
                              bağlantıyı kendisi keserdi): CheatEngine:Module:<dosya> kütüphanesi client'ın içinde
                              (hız hilesi böyle çalışır; en güçlüsü), CheatEngine:Process:<ad> çalışıyor,
-                             CheatEngine:Driver:<aygıt> çekirdek sürücüsü yüklü, CheatEngine:Window başlığında
-                             "cheat engine" geçen görünür bir pencere ve programı Cheat Engine (exe'nin sürüm
-                             bilgisinden tanınır, adı değiştirilmiş exe de; TX planı 4.50'den beri aynı başlıklı
-                             tarayıcı sayfası ya da klasör penceresi sayılmaz; başlık gönderilmez). Process ve
-                             Window Cheat Engine'in açık olduğunu söyler, client'a bağlandığını değil. Yasaklı
-                             programlar (client'ın varsayılanları ve
+                             CheatEngine:Driver:<aygıt> çekirdek sürücüsü yüklü, CheatEngine:Window penceresi olan
+                             bir program Cheat Engine (exe'nin sürüm bilgisinden tanınır; TX planı 4.52'den beri
+                             pencerenin başlığına bakılmaz: adı değiştirilmiş exe, başlığı değiştirilmiş ve
+                             gizlenmiş pencere de tutar, o başlıklı tarayıcı sayfası ya da klasör penceresi
+                             tutmaz; başlık ve exe'nin adı gönderilmez). Process ve Window Cheat Engine'in açık
+                             olduğunu söyler, client'a bağlandığını değil; sürüm bilgisi değiştirilmiş ya da başka
+                             adla derlenmiş Cheat Engine sadece yaptığından görülür (Handle:, Hook, SpeedHack:).
+                             Yasaklı programlar (client'ın varsayılanları ve
                              [BLOCKEDPROGRAM]; TX planı 4.34'ten önce client bağlantıyı kendisi keserdi):
                              BlockedProgram:<exe> bir kurala uyan süreç çalışıyor (kuralın dosya adı),
-                             BlockedWindow:<başlık> bir kuralın başlığına uyan görünür pencere (kuralın başlığı,
-                             pencereninki değil). Hız hilesi (TX planı 4.35; önce client 2'de uyarır, 5'te
+                             BlockedWindow:<başlık> bir kuralın başlığına uyan görünür pencere ve programı kuralın
+                             programı (TX planı 4.52'den beri: başlık exe'nin adında ya da sürüm bilgisinde
+                             geçer, ya da exe'nin sürüm bilgisinde ad yoktur; o başlıklı klasör ya da tarayıcı
+                             sekmesi sayılmaz; kuralın başlığı gelir, pencereninki değil). Hız hilesi (TX planı
+                             4.35; önce client 2'de uyarır, 5'te
                              bağlantıyı keserdi): SpeedHack:2 ve SpeedHack:5 oyunun saati o kadar 3 saniyelik
                              pencerede çekirdeğin saatinden hızlı gitti; her yeni oyun bağlantısında yeniden gelir.
                              Autoclicker (TX planı 4.39; önce client tıkı engeller ve bağlantıyı keserdi):
