@@ -242,6 +242,11 @@ RETURN 1
   seçilen değer (yoksa boş), `<ARGSEL.kimlik.INDEX>` sırası (0 seçim yok), `<ARGSEL.kimlik.TEXT>` metni. `02`'li liste
   seçilince `ON=@SELECT` çalışır (ARGN1 ve `<ARGSEL.CHANGED>` listenin kimliği; dialog kapanır, genellikle yeniden
   açılır). Örnekler paketin `dialogs/dialogs.scp`'sinin `[COMMENT]`'inde.
+- Düğme sesi (sadece TX client'ına gider): `buttonsound ses` yazıldığı yerden sonraki `button`, `buttontileart`,
+  `checkbox` ve `radio`'ların tıklama sesi, bir sonraki `buttonsound`'a ya da dialog'un sonuna kadar (`page`
+  değiştirmez). `ses` sound.mul numarası (`SOUND`'daki numara: `04a`, defname, `<EVAL>`; 0-65534): `0` o düğmeleri
+  sessiz yapar, argümansız satır genel varsayılana döner (`sphereClient.ini` `[UISOUNDS]` `ButtonClick`). Sesi client
+  tıklama anında kendisi çalar, sadece o oyuncu duyar: düğme bölümünde `SOUND` gerekmez.
 - `[SPEECH spk_x]`: `ON=*kelime*` kalıpları (`ON=*hello*`), gövdede `SRC` konuşan, `<ARGS>` cümle; NPC'ye `TSPEECH` ya da
   `SPEECH +spk_x`. Ini `SpeechNpc` herkese verir; karaktere uyan ini listeleri `<INISPEECH>`, `<ISINISPEECH.spk_x>`,
   kendi ve CHARDEF'inin konuşmaları `<ISSPEECH.spk_x>`, `<ISTSPEECH.spk_x>`. `[TEMPLATE t_x]`: `ITEM=i_x`, `ITEM={i_a 2 i_b 1}`,

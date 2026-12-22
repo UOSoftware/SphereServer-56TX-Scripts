@@ -45,6 +45,20 @@ buttontileart x,y,unpressed_gump,pressed_gump,ispressable,destpage,id,tileid,til
 radio x,y,unchecked_gump,checked_gump,ispressed,id                                                // Add radio button
 checkbox x,y,unchecked_gump,checked_gump,ispressed,checkid                                        // Add checkbox button
 group id                                                                                          // Group a bunch of radios/checkboxes
+buttonsound [ses]                                                                                 // Sonraki düğmelerin, onay kutularının ve seçenek düğmelerinin tıklama sesi (sadece TX client'ı, docs/ClientApi.md Bölüm 41)
+// buttonsound : yazıldığı yerden sonraki button, buttontileart, checkbox ve radio'ları etkiler; bir sonraki buttonsound'a
+//               ya da dialog'un sonuna kadar (page değiştirmez). Ekrana bir şey çizmez.
+// ses         : sound.mul numarası (SOUND'daki numara: 04a, defname ya da <EVAL>; 0-65534). 0 o düğmeleri sessiz yapar;
+//               argümansız satır genel varsayılana döner (sphereClient.ini'nin [UISOUNDS] ButtonClick'i).
+// Sesi client tıklama anında kendisi çalar, sadece o oyuncu duyar; sayfa düğmesi de ses verir. Düğme numaralarını ve
+//   cevabı değiştirmez. Oyuncu Seçenekler > Sesler'den kapatabilir.
+// Örnek:
+// BUTTONSOUND 04a
+// BUTTON 20 150 247 248 1 0 1       // 04a sesiyle
+// BUTTONSOUND 0
+// BUTTON 120 150 241 242 1 0 0      // sessiz
+// BUTTONSOUND
+// CHECKBOX 20 180 210 211 0 5       // genel varsayılanla
 
 // Dünya Haritası (7168 x 4096 piksel - map0)
 // ┌─────────────────────────────────┐
