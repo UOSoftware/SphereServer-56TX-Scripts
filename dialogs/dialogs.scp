@@ -60,6 +60,23 @@ buttonsound [ses]                                                               
 // BUTTONSOUND
 // CHECKBOX 20 180 210 211 0 5       // genel varsayılanla
 
+hoversound [ses]                                                                                  // Sonraki düğmelerin, onay kutularının ve seçenek düğmelerinin üzerine gelme sesi (sadece TX client'ı)
+opensound [ses]                                                                                   // Dialog'un açılış sesi (sadece TX client'ı)
+closesound [ses]                                                                                  // Dialog'un kapanış sesi (sadece TX client'ı)
+// hoversound  : buttonsound gibi durum komutu: yazıldığı yerden sonraki button, buttontileart, checkbox ve radio'ların
+//               üzerine fare gelince çalan ses. Aynı düğmenin içinde gezinmek ve fare tuşu basılıyken geçmek ses vermez.
+// opensound,
+// closesound  : dialog'un bütününe; nerede yazıldıkları fark etmez, iki kez yazılırsa sonuncusu geçer.
+// ses         : buttonsound'daki gibi (sound.mul numarası, 0-65534). 0 sessiz; argümansız satır genel varsayılana döner
+//               (sphereClient.ini'nin [UISOUNDS Dialog] ve [UISOUNDS] bölümlerinin ButtonHover, WindowOpen, WindowClose'u).
+// Bir düğmesiyle cevaplanan dialog kapanış sesi vermez (sağ tık ve 0 numaralı düğme kapanıştır, verir); cevaptan sonra
+//   bir saniye içinde yeniden açılan dialog (sayfa çevirme, yenileme) açılış sesi vermez.
+// Örnek:
+// OPENSOUND 055
+// CLOSESOUND 0                      // bu dialog sessiz kapanır
+// HOVERSOUND 04b
+// BUTTON 20 150 247 248 1 0 1       // üzerine gelince 04b
+
 // Dünya Haritası (7168 x 4096 piksel - map0)
 // ┌─────────────────────────────────┐
 // │                                 │

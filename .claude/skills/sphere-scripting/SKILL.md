@@ -246,7 +246,11 @@ RETURN 1
   `checkbox` ve `radio`'ların tıklama sesi, bir sonraki `buttonsound`'a ya da dialog'un sonuna kadar (`page`
   değiştirmez). `ses` sound.mul numarası (`SOUND`'daki numara: `04a`, defname, `<EVAL>`; 0-65534): `0` o düğmeleri
   sessiz yapar, argümansız satır genel varsayılana döner (`sphereClient.ini` `[UISOUNDS]` `ButtonClick`). Sesi client
-  tıklama anında kendisi çalar, sadece o oyuncu duyar: düğme bölümünde `SOUND` gerekmez.
+  tıklama anında kendisi çalar, sadece o oyuncu duyar: düğme bölümünde `SOUND` gerekmez. Aynı yazımla `hoversound ses`
+  aynı kontrollerin üzerine fare gelince çalan ses (o da durum komutu; `ButtonHover`), `opensound ses` ve
+  `closesound ses` dialog'un açılış ve kapanış sesi (`WindowOpen`, `WindowClose`): bu ikisi dialog'un bütününe, yeri
+  fark etmez, iki kez yazılırsa sonuncusu. Bir düğmesiyle cevaplanan dialog kapanış sesi vermez (sağ tık ve 0 numaralı
+  düğme verir), cevaptan sonra bir saniye içinde yeniden açılan dialog (sayfa çevirme) açılış sesi vermez.
 - `[SPEECH spk_x]`: `ON=*kelime*` kalıpları (`ON=*hello*`), gövdede `SRC` konuşan, `<ARGS>` cümle; NPC'ye `TSPEECH` ya da
   `SPEECH +spk_x`. Ini `SpeechNpc` herkese verir; karaktere uyan ini listeleri `<INISPEECH>`, `<ISINISPEECH.spk_x>`,
   kendi ve CHARDEF'inin konuşmaları `<ISSPEECH.spk_x>`, `<ISTSPEECH.spk_x>`. `[TEMPLATE t_x]`: `ITEM=i_x`, `ITEM={i_a 2 i_b 1}`,
