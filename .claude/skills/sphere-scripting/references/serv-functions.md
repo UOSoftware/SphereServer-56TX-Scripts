@@ -1248,7 +1248,20 @@ EN: 56TX. Called for every finding the TX client reports about its own process (
                              under 25 ms), AutoClicker:ROBOTIC_TIMING (clicks under 40 ms apart with under 15 ms
                              deviation), AutoClicker:PIXEL_PERFECT (fast clicks on the same pixel),
                              AutoClicker:INSTANT_RELEASE (held under 8 ms); a gaming mouse's own rapid fire button
-                             is reported too; sent again on every new game connection
+                             is reported too; sent again on every new game connection. Handles (TX plan 4.46,
+                             Windows): Handle:<rights>:<category>\<exe> a program kept a handle to the client's
+                             process open over two scans. Rights are letters, in this order: R read memory, W write
+                             memory (or protect and allocate it), T create a thread, D duplicate handles (it can
+                             copy the client's own handle and get every right), P the program is the one that
+                             started the client (a launcher, a shell or an IDE holds RWTDP). Category as in Module
+                             (never system: programs in the Windows folder are not reported), exe in lower case;
+                             LOCAL.Sha256 is the hash of the exe, LOCAL.Signed whether it is signed. Antivirus, a
+                             screen recorder or an overlay and a launcher hold such handles too; a tool that reads
+                             through a kernel driver holds none. Rules: Handle:*W*:* can write memory,
+                             Handle:*T*:* can create a thread, Handle:R:* can only read, Handle:*:temp* runs from
+                             a temporary folder. STRMATCH ignores case: keep the ':*' after the letter, or
+                             Handle:*W* also matches a 'w' in the name. A name is easy to change: what identifies
+                             a known tool is its hash
                              Control characters, commas and quotes are replaced by '?'.
       LOCAL.Sha256       --> SHA-256 of the file (hex), empty when there is none
       LOCAL.Definite     --> 1 for CodePatch and ManualMap, and for Debugger unless it is a development build;
@@ -1269,6 +1282,9 @@ EN: 56TX. Called for every finding the TX client reports about its own process (
       ELIF (<dARGN1> == 7) && (STRMATCH(CheatEngine:Module:*,<LOCAL.Detail>))
           // Cheat Engine inside the client (its speed hack): out, as the client itself did before
           RETURN 1
+      ELIF (<dARGN1> == 7) && (STRMATCH(Handle:*W*:*,<LOCAL.Detail>)) && !(<LOCAL.Signed>)
+          // an unsigned program that can write the client's memory: note it with its hash, decide after watching
+          SERV.LOG integrity: account <LOCAL.Account>, <LOCAL.Detail>, SHA-256 <LOCAL.Sha256>, IP <LOCAL.IP>
       ENDIF
 TR: 56TX. TX client'ının kendi süreci hakkında bildirdiği her bulgu için çağrılır (0xBF.0x273B, docs/ClientApi.md
     Bölüm 33): karakter listesinde raporunun hemen arkasından, sonra oyunda yeni bir bulgu çıkınca. Client hiçbir şeye
@@ -1318,7 +1334,19 @@ TR: 56TX. TX client'ının kendi süreci hakkında bildirdiği her bulgu için �
                              AutoClicker:ROBOTIC_TIMING (40 ms'den sık tıklar, sapma 15 ms'den az),
                              AutoClicker:PIXEL_PERFECT (hızlı tıklar aynı pikselde), AutoClicker:INSTANT_RELEASE
                              (8 ms'den kısa basılı tutma); oyun faresinin kendi hızlı tık tuşu da bildirilir; her
-                             yeni oyun bağlantısında yeniden gelir
+                             yeni oyun bağlantısında yeniden gelir. Handle'lar (TX planı 4.46, Windows):
+                             Handle:<haklar>:<kategori>\<exe> bir program client'ın sürecine açtığı handle'ı üst
+                             üste iki taramada da tutuyor. Haklar harflerle, bu sırayla: R bellek okuma, W bellek
+                             yazma (ya da koruma değiştirme, yer ayırma), T thread açma, D handle kopyalama
+                             (client'ın kendi handle'ını kopyalayıp bütün hakları alabilir), P program client'ı
+                             açan süreç (launcher, komut satırı ya da IDE RWTDP tutar). Kategori Module'deki gibi
+                             (system gelmez: Windows klasöründeki programlar bildirilmez), exe küçük harfle;
+                             LOCAL.Sha256 exe'nin özeti, LOCAL.Signed imzalı olup olmadığı. Antivirüs, ekran
+                             kaydedici ya da overlay ve launcher da böyle handle tutar; çekirdek sürücüsüyle
+                             okuyan araç handle tutmaz. Kurallar: Handle:*W*:* belleğe yazabilen, Handle:*T*:*
+                             thread açabilen, Handle:R:* sadece okuyabilen, Handle:*:temp* geçici klasörden
+                             çalışan. STRMATCH büyük-küçük harf ayırmaz: harften sonraki ':*' unutulmaz, yoksa
+                             Handle:*W* addaki 'w'ye de uyar. Ad kolay değişir: bilinen bir aracı tanıtan özetidir
                              Kontrol karakteri, virgül ve tırnak yerine '?'.
       LOCAL.Sha256       --> dosyanın SHA-256'sı (hex), yoksa boş
       LOCAL.Definite     --> CodePatch ve ManualMap'te 1; Debugger'da geliştirme derlemesi değilse 1; Module,
@@ -1339,6 +1367,9 @@ TR: 56TX. TX client'ının kendi süreci hakkında bildirdiği her bulgu için �
       ELIF (<dARGN1> == 7) && (STRMATCH(CheatEngine:Module:*,<LOCAL.Detail>))
           // Cheat Engine client'ın içinde (hız hilesi): client'ın eskiden kendisi yaptığı gibi bağlantı kesilir
           RETURN 1
+      ELIF (<dARGN1> == 7) && (STRMATCH(Handle:*W*:*,<LOCAL.Detail>)) && !(<LOCAL.Signed>)
+          // client'ın belleğine yazabilen imzasız program: özetiyle not edilir, karar log izlendikten sonra
+          SERV.LOG integrity: account <LOCAL.Account>, <LOCAL.Detail>, SHA-256 <LOCAL.Sha256>, IP <LOCAL.IP>
       ENDIF
 ```
 
