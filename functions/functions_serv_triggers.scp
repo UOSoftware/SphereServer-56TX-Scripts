@@ -1236,8 +1236,11 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //                              the client disconnected by itself): CheatEngine:Module:<file> its library is inside the
 //                              client (the speed hack works so; the strongest), CheatEngine:Process:<name> it is
 //                              running, CheatEngine:Driver:<device> its kernel driver is loaded, CheatEngine:Window a
-//                              visible window has "cheat engine" in its title (a browser page too; the title is not
-//                              sent; weak on its own). Blocked programs (the client's defaults and [BLOCKEDPROGRAM];
+//                              visible window has "cheat engine" in its title and its program is Cheat Engine (known
+//                              by the exe's version info, a renamed exe too; since TX plan 4.50 a browser page or a
+//                              folder window with that title does not count; the title is not sent). Process and
+//                              Window say Cheat Engine is open, not that it is attached to the client. Blocked
+//                              programs (the client's defaults and [BLOCKEDPROGRAM];
 //                              before TX plan 4.34 the client disconnected by itself): BlockedProgram:<exe> a process
 //                              that matches a rule runs (the rule's file name), BlockedWindow:<title> a visible window
 //                              matches a rule's title (the rule's title, not the window's). Speed hack (TX plan 4.35;
@@ -1321,8 +1324,11 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //                              bağlantıyı kendisi keserdi): CheatEngine:Module:<dosya> kütüphanesi client'ın içinde
 //                              (hız hilesi böyle çalışır; en güçlüsü), CheatEngine:Process:<ad> çalışıyor,
 //                              CheatEngine:Driver:<aygıt> çekirdek sürücüsü yüklü, CheatEngine:Window başlığında
-//                              "cheat engine" geçen görünür bir pencere (tarayıcı sayfası da olabilir; başlık
-//                              gönderilmez; tek başına zayıf). Yasaklı programlar (client'ın varsayılanları ve
+//                              "cheat engine" geçen görünür bir pencere ve programı Cheat Engine (exe'nin sürüm
+//                              bilgisinden tanınır, adı değiştirilmiş exe de; TX planı 4.50'den beri aynı başlıklı
+//                              tarayıcı sayfası ya da klasör penceresi sayılmaz; başlık gönderilmez). Process ve
+//                              Window Cheat Engine'in açık olduğunu söyler, client'a bağlandığını değil. Yasaklı
+//                              programlar (client'ın varsayılanları ve
 //                              [BLOCKEDPROGRAM]; TX planı 4.34'ten önce client bağlantıyı kendisi keserdi):
 //                              BlockedProgram:<exe> bir kurala uyan süreç çalışıyor (kuralın dosya adı),
 //                              BlockedWindow:<başlık> bir kuralın başlığına uyan görünür pencere (kuralın başlığı,
