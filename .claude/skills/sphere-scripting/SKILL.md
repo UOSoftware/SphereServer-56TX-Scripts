@@ -282,6 +282,11 @@ RETURN 1
   `SERV.CLILOCADD pack,<İngilizce metin>|<Türkçe metin>` (3.300.000-3.499.999 aralığı; emulatörünki `emulator`);
   dönen numara script'e yazılır, metin Cliloc.enu ve Cliloc.trk'ye işlenmiş olur. Mevcut metni bulmak `<SERV.CLILOCFIND
   metin>`, okumak `<CLILOCTEXT.tr.3300042>`. Argümanı olan mesajı iki dilde aynı sayıda argümanla yaz.
+  `<CLILOCTEXT.tr.n>` Cliloc.trk'de olmayan numarada İngilizcesini verir; dilin kendi satırı var mı, metinler aynı mı
+  `<SERV.CLILOCCOMPARE n,tr>` söyler (1 TR'de yok, 2 EN'de yok, 4 aynı, 8 farklı, 24 argümanları tutmuyor, 32 boş).
+  Aralıkta, durumla ve metinle arama `<SERV.CLILOCSEARCH ilk,son,sayı,durumlar,dil[,metin]>` (virgüllü numaralar, yoksa
+  0; sayı 0 ise eşleşenlerin sayısı), uzun metnin başı `<CLILOCTEXT.tr.n,<harf>>`. Oyunda hepsinin arayüzü paketin
+  cliloc editörü: `.CLILOCEDIT` (`dialogs/dialogs_cliloc.scp`; karşılaştırma, arama, kaydetme, ekleme).
 - **Gömülü yardımcılar** (`[FUNCTION]` yazmadan): `<ISBLANK>`, `STR*` ailesi, `<NUMBERFORMAT sayı>`, tarih ve süre
   (`<DATEFORMAT>`, `<DATEDIFFFORHUMANS>`, `<DURATIONFORHUMANS saniye>` "10 minutes"/"10 dakika", çalışan kodun
   dilinde; seçenekleri kaynakta `DateTimeHelpers`), `<VALIDATE kurallar,değer>`, dizi (`<ARRAYCOUNT>`...),

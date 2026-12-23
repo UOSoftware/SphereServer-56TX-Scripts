@@ -1,0 +1,658 @@
+VERSION=0.56TX
+
+[COMMENT]
+Cliloc editörü: sunucunun okuduğu Cliloc.enu (İngilizce) ve Cliloc.trk (Türkçe) dosyalarını oyundan karşılaştırır ve
+ düzenler.
+ .CLILOCEDIT             listeyi açar (süzgeçler son bırakıldığı gibi)
+ .CLILOCEDIT <numara>    o numarayı düzenlemeye açar; numara dosyalarda yoksa liste o numaradan başlar
+ .CLILOCEDIT <metin>     metni iki dilin metinlerinde arar
+Liste: aralık (EA, client, emulatör, paket, sunucu) ve durum süzgeci, metinle arama (büyük-küçük ve Türkçe harf farkı
+ yok sayılır: "kilic" "KILIÇ"ı bulur), numaraya gitme. Durumlar bir numaranın iki dosyadaki satırının karşılaştırması:
+     TR'de yok        sadece Cliloc.enu'da: Türk oyuncu İngilizcesini görür
+     EN'de yok        sadece Cliloc.trk'de
+     aynı             iki dosyada aynı metin (çevrilmemiş)
+     farklı           metinler farklı (çevrilmiş)
+     argüman farkı    metinler farklı ve ~1_NAME~ gibi argümanların numaraları tutmuyor
+     boş              iki dosyada da boş (EA'nın kullanmadığı numaralar)
+Düzenleme: her dilin metni kendi kutusunda, kendi Kaydet'iyle; olmayan dilin metni kaydedilince o dosyaya eklenir.
+ Değişikliği emulatör yapar (SERV.CLILOCSET, CLILOCADD, CLILOCDELETE): hemen geçerli olur ve MulFiles'taki dosyaya o an
+ yazılır; reddettiği metnin (argümanları öteki dilinkini tutmayan, emulatörün mesajının biçimini bozan) nedeni sistem
+ mesajında. Silme sadece sunucunun aralıklarında (3100000-3999999). Yazı kutusu tek satır ve 500 harf: daha uzun
+ metinler (EA'nın uzun metinleri) oyundan düzenlenmez, UOFiddler gibi bir araçla düzenlenip "Dosyaları yeniden oku".
+Arama ve karşılaştırma emulatörün: <SERV.CLILOCSEARCH ilk,son,sayı,durumlar,dil[,metin]> (sayı > 0 ilk'ten yukarı,
+ < 0 son'dan aşağı o kadar numara, 0 eşleşenlerin sayısı), <SERV.CLILOCCOMPARE numara,dil> (1 TR'de yok, 2 EN'de yok,
+ 4 aynı, 8 farklı, 16 argüman farkı, 32 boş), <CLILOCTEXT.<dil>.<numara>,<en çok harf>>, <SERV.CLILOCCHANGES>.
+Dialog'un nesnesi açan char; durum bağlantıda (CTAG): ClilocRange (0 hepsi, 1 EA, 2 client, 3 emulatör, 4 paket,
+ 5 sunucu), ClilocState (durum süzgeci, 0 hepsi), ClilocText (aranan metin), ClilocFirst (sayfanın ilk numarası),
+ ClilocId (düzenlenen numara), ClilocRow.<n> (listedeki numaralar).
+
+[PLEVEL 6]
+CLILOCEDIT
+
+[FUNCTION clilocedit]
+CTAG.ClilocMsg=
+CTAG.ClilocConfirm=
+IF (<ISEMPTY <ARGS>>)
+	f_cliloc_show list
+ELSEIF (<ISDIGITS <ARGS>>)
+	IF (<SERV.CLILOCCOMPARE <ARGS>,tr>)
+		CTAG.ClilocId=<ARGS>
+		f_cliloc_show edit
+	ELSE
+		CTAG.ClilocFirst=<ARGS>
+		CTAG.ClilocMsg=<ARGS> dosyalarda yok; sıradaki numaralar.
+		f_cliloc_show list
+	ENDIF
+ELSE
+	CTAG.ClilocText="<ARGS>"
+	CTAG.ClilocFirst=
+	f_cliloc_show list
+ENDIF
+
+// Dialog'u (yeniden) açar. ARGS: list, edit ya da add.
+[FUNCTION f_cliloc_show]
+DIALOGCLOSE d_cliloc
+DIALOGCLOSE d_cliloc_edit
+DIALOGCLOSE d_cliloc_add
+IF (STRCMPI(<ARGS>,edit) == 0)
+	DIALOG d_cliloc_edit
+ELSEIF (STRCMPI(<ARGS>,add) == 0)
+	DIALOG d_cliloc_add
+ELSE
+	DIALOG d_cliloc
+ENDIF
+
+// Aralığın sınırı. ARGS: aralık (0 hepsi, 1 EA, 2 client, 3 emulatör, 4 paket, 5 sunucu), 0 ilk / 1 son numara.
+//  "Hepsi"nin sonu 2147483647: LOCAL'de saklanan daha büyük sayı (0ffffffff) eksi okunur.
+[FUNCTION f_cliloc_bound]
+IF (<ARGV[0]> == 1)
+	RETURN <QVAL <ARGV[1]> ? 3099999:0>
+ELSEIF (<ARGV[0]> == 2)
+	RETURN <QVAL <ARGV[1]> ? 3199999:3100000>
+ELSEIF (<ARGV[0]> == 3)
+	RETURN <QVAL <ARGV[1]> ? 3299999:3200000>
+ELSEIF (<ARGV[0]> == 4)
+	RETURN <QVAL <ARGV[1]> ? 3499999:3300000>
+ELSEIF (<ARGV[0]> == 5)
+	RETURN <QVAL <ARGV[1]> ? 3999999:3500000>
+ENDIF
+RETURN <QVAL <ARGV[1]> ? 2147483647:0>
+
+// Aralığın adı. ARGS: aralık.
+[FUNCTION f_cliloc_rangename]
+IF (<ARGS> == 1)
+	RETURN EA
+ELSEIF (<ARGS> == 2)
+	RETURN Client
+ELSEIF (<ARGS> == 3)
+	RETURN Emulatör
+ELSEIF (<ARGS> == 4)
+	RETURN Paket
+ELSEIF (<ARGS> == 5)
+	RETURN Sunucu
+ENDIF
+RETURN Hepsi
+
+// Numaranın aralığının adı. ARGS: numara.
+[FUNCTION f_cliloc_rangeof]
+IF (<ARGS> < 3100000)
+	RETURN EA
+ELSEIF (<ARGS> < 3200000)
+	RETURN client
+ELSEIF (<ARGS> < 3300000)
+	RETURN emulatör
+ELSEIF (<ARGS> < 3500000)
+	RETURN paket
+ELSEIF (<ARGS> < 4000000)
+	RETURN sunucu
+ENDIF
+RETURN EA
+
+// Durum süzgecinin sırasından (0-6) durum kodu.
+[FUNCTION f_cliloc_statecode]
+IF (<ARGS> == 1)
+	RETURN 1
+ELSEIF (<ARGS> == 2)
+	RETURN 2
+ELSEIF (<ARGS> == 3)
+	RETURN 4
+ELSEIF (<ARGS> == 4)
+	RETURN 8
+ELSEIF (<ARGS> == 5)
+	RETURN 16
+ELSEIF (<ARGS> == 6)
+	RETURN 32
+ENDIF
+RETURN 0
+
+// Durumun kısa adı. ARGS: CLILOCCOMPARE'in değeri.
+[FUNCTION f_cliloc_statename]
+IF (<ARGS> & 16)
+	RETURN argüman farkı
+ELSEIF (<ARGS> == 1)
+	RETURN TR'de yok
+ELSEIF (<ARGS> == 2)
+	RETURN EN'de yok
+ELSEIF (<ARGS> == 4)
+	RETURN aynı
+ELSEIF (<ARGS> == 8)
+	RETURN farklı
+ELSEIF (<ARGS> == 32)
+	RETURN boş
+ENDIF
+RETURN yok
+
+// Durumun açıklaması (düzenleme penceresi).
+[FUNCTION f_cliloc_statelong]
+IF (<ARGS> & 16)
+	RETURN metinler farklı ve ~n~ argümanları tutmuyor (client argümanları yanlış yere koyar).
+ELSEIF (<ARGS> == 1)
+	RETURN Cliloc.trk'de yok: Türk oyuncu İngilizcesini görür. Türkçesi kaydedilince dosyaya eklenir.
+ELSEIF (<ARGS> == 2)
+	RETURN Cliloc.enu'da yok. İngilizcesi kaydedilince dosyaya eklenir.
+ELSEIF (<ARGS> == 4)
+	RETURN iki dosyada aynı metin (çevrilmemiş).
+ELSEIF (<ARGS> == 8)
+	RETURN çevrilmiş (metinler farklı).
+ELSEIF (<ARGS> == 32)
+	RETURN iki dosyada da boş.
+ENDIF
+RETURN bu numara iki dosyada da yok.
+
+// Durumun rengi: yeşil çevrilmiş, gri aynı ya da boş, kırmızı eksik ya da argümanı tutmuyor.
+[FUNCTION f_cliloc_statehue]
+IF (<ARGS> == 8)
+	RETURN 044
+ELSEIF (<ARGS> == 4) || (<ARGS> == 32)
+	RETURN 0389
+ENDIF
+RETURN 026
+
+// Süzgeçlerle arama. ARGS: ilk numara, son numara, sayı (CLILOCSEARCH'ünkiler); durum ve metin bağlantının süzgeçleri.
+[FUNCTION f_cliloc_query]
+RETURN <SERV.CLILOCSEARCH <ARGV[0]>,<ARGV[1]>,<ARGV[2]>,<dCTAG0.ClilocState>,tr,<CTAG.ClilocText>>
+
+// Virgüllü listenin ilk değeri (CLILOCSEARCH'ün ilk numarası; eşleşme yoksa 0).
+[FUNCTION f_cliloc_first]
+RETURN <ARGV[0]>
+
+// Düzenlenen numaradan sonraki (ARGS 1) ya da önceki (ARGS 0) süzgece uyan numaraya geçer; yoksa 0 döner.
+[FUNCTION f_cliloc_step]
+LOCAL.ID=<CTAG0.ClilocId>
+IF (<ARGS>)
+	LOCAL.TO=<f_cliloc_first <f_cliloc_query <EVAL <LOCAL.ID>+1>,<f_cliloc_bound <dCTAG0.ClilocRange>,1>,1>>
+ELSE
+	LOCAL.TO=<f_cliloc_first <f_cliloc_query <f_cliloc_bound <dCTAG0.ClilocRange>,0>,<EVAL <LOCAL.ID>-1>,-1>>
+ENDIF
+IF (<LOCAL.TO>)
+	CTAG.ClilocId=<dLOCAL.TO>
+	RETURN 1
+ENDIF
+RETURN 0
+
+// Listede aralık seçeneği. ARGS: aralık (0-5).
+[FUNCTION f_cliloc_rangetab]
+LOCAL.X=<EVAL 60+(<ARGS>*135)>
+IF (<ARGS> == <CTAG0.ClilocRange>)
+	BUTTON +<dLOCAL.X> +0 0d3 0d2 1 0 <EVAL 40+<ARGS>>
+ELSE
+	BUTTON +<dLOCAL.X> +0 0d2 0d3 1 0 <EVAL 40+<ARGS>>
+ENDIF
+DTEXT +<EVAL <LOCAL.X>+23> +0 0 <f_cliloc_rangename <ARGS>> (<SERV.CLILOCSEARCH <f_cliloc_bound <ARGS>,0>,<f_cliloc_bound <ARGS>,1>,0,0,tr>)
+
+// Durum seçeneğinin listedeki yeri (adları farklı uzunlukta). ARGS: sıra (0-6).
+[FUNCTION f_cliloc_statex]
+IF (<ARGS> == 1)
+	RETURN 130
+ELSEIF (<ARGS> == 2)
+	RETURN 260
+ELSEIF (<ARGS> == 3)
+	RETURN 390
+ELSEIF (<ARGS> == 4)
+	RETURN 515
+ELSEIF (<ARGS> == 5)
+	RETURN 625
+ELSEIF (<ARGS> == 6)
+	RETURN 775
+ENDIF
+RETURN 60
+
+// Listede durum seçeneği, seçili aralıktaki sayısıyla. ARGS: sıra (0-6), durum kodu, aralığın ilk ve son numarası.
+[FUNCTION f_cliloc_statetab]
+LOCAL.X=<f_cliloc_statex <ARGV[0]>>
+IF (<ARGV[1]> == <CTAG0.ClilocState>)
+	BUTTON +<dLOCAL.X> +26 0d3 0d2 1 0 <EVAL 50+<ARGV[0]>>
+ELSE
+	BUTTON +<dLOCAL.X> +26 0d2 0d3 1 0 <EVAL 50+<ARGV[0]>>
+ENDIF
+IF (<ARGV[1]> == 0)
+	DTEXT +<EVAL <LOCAL.X>+23> +26 0 Hepsi
+ELSE
+	DTEXT +<EVAL <LOCAL.X>+23> +26 <f_cliloc_statehue <ARGV[1]>> <f_cliloc_statename <ARGV[1]>> (<SERV.CLILOCSEARCH <ARGV[2]>,<ARGV[3]>,0,<ARGV[1]>,tr>)
+ENDIF
+
+// Listenin satırları. ARGS: sayfanın numaraları (CLILOCSEARCH'ün listesi; sayfadan bir fazlası istenir, fazlası sonraki
+//  sayfanın ilk numarası olur). Sayfa 10 satır.
+[FUNCTION f_cliloc_rows]
+CTAG.ClilocNext=
+CTAG.ClilocShown=
+FOR 0 9
+	CTAG.ClilocRow.<dLOCAL._FOR>=
+ENDFOR
+IF (<ARGV[0]> == 0)
+	RETURN 0
+ENDIF
+FOR 0 <EVAL <ARGV>-1>
+	LOCAL.ID=<ARGV[<dLOCAL._FOR>]>
+	IF (<LOCAL._FOR> >= 10)
+		CTAG.ClilocNext=<dLOCAL.ID>
+	ELSE
+		LOCAL.Y=<EVAL 136+(<LOCAL._FOR>*24)>
+		LOCAL.C=<SERV.CLILOCCOMPARE <dLOCAL.ID>,tr>
+		CTAG.ClilocRow.<dLOCAL._FOR>=<dLOCAL.ID>
+		CTAG.ClilocShown=<EVAL <LOCAL._FOR>+1>
+		BUTTON +0 +<dLOCAL.Y> 4005 4007 1 0 <EVAL 100+<LOCAL._FOR>>
+		DTEXT +38 +<dLOCAL.Y> 0 <dLOCAL.ID>
+		DTEXT +106 +<dLOCAL.Y> <f_cliloc_statehue <dLOCAL.C>> <f_cliloc_statename <dLOCAL.C>>
+		IF (<LOCAL.C> == 2)
+			DTEXT +214 +<dLOCAL.Y> 0389 (yok)
+		ELSE
+			DCROPPEDTEXT +214 +<dLOCAL.Y> 322 20 0 <CLILOCTEXT.en.<dLOCAL.ID>,70>
+		ENDIF
+		IF (<LOCAL.C> == 1)
+			DTEXT +544 +<dLOCAL.Y> 0389 (yok)
+		ELSE
+			DCROPPEDTEXT +544 +<dLOCAL.Y> 324 20 0 <CLILOCTEXT.tr.<dLOCAL.ID>,70>
+		ENDIF
+	ENDIF
+ENDFOR
+
+// Düzenleme penceresinde bir dilin bloğu: metin (ham; uzun metnin ilk 900 harfi), yazı kutusu ve Kaydet. ARGS: dil,
+//  kutunun ve Kaydet'in kimliği, y, numara, numara o dilin dosyasında yok mu (1: yok).
+[FUNCTION f_cliloc_block]
+LOCAL.Y=<ARGV[2]>
+LOCAL.LEN=<STRLENGTH <CLILOCTEXT.<ARGV[0]>.<ARGV[3]>,501>>
+IF (<ARGV[4]>)
+	DHTMLGUMP +0 +<dLOCAL.Y> 870 80 1 1 (bu dosyada yok)
+ELSE
+	// '<' client'ın HTML'inde etiket sayılır: tam genişlikli '＜' ile ham metin görünür.
+	DHTMLGUMP +0 +<dLOCAL.Y> 870 80 1 1 <STRREPLACE <CHR 60>,＜,<CLILOCTEXT.<ARGV[0]>.<ARGV[3]>,900>>
+ENDIF
+RESIZEPIC +0 +<EVAL <LOCAL.Y>+85> 3000 760 24
+IF (<LOCAL.LEN> > 500)
+	DTEXTENTRYLIMITED +4 +<EVAL <LOCAL.Y>+87> 752 20 0 <ARGV[1]> 500
+	DTEXT +200 +<EVAL <LOCAL.Y>-20> 026 500 harften uzun: kutu boş. Yazılan metin tamamının yerine geçer.
+ELSE
+	DTEXTENTRYLIMITED +4 +<EVAL <LOCAL.Y>+87> 752 20 0 <ARGV[1]> 500 <CLILOCTEXT.<ARGV[0]>.<ARGV[3]>,500>
+ENDIF
+BUTTON +770 +<EVAL <LOCAL.Y>+86> 4023 4024 1 0 <ARGV[1]>
+DTEXT +805 +<EVAL <LOCAL.Y>+87> 0 Kaydet
+
+[DIALOG d_cliloc]
+<DEF.DlgStartPos>
+LOCAL.RF=<f_cliloc_bound <dCTAG0.ClilocRange>,0>
+LOCAL.RL=<f_cliloc_bound <dCTAG0.ClilocRange>,1>
+// Sayfanın başı: ClilocFirst aralığın içindeyse o, değilse aralığın başı.
+LOCAL.FROM=<LOCAL.RF>
+IF (<CTAG0.ClilocFirst> > <LOCAL.RF>) && (<CTAG0.ClilocFirst> <= <LOCAL.RL>)
+	LOCAL.FROM=<CTAG0.ClilocFirst>
+ENDIF
+
+RESIZE 0,0,920,500,Cliloc Editörü
+DORIGIN 25 50
+DTEXT +0 +0 0 Aralık:
+FOR 0 5
+	f_cliloc_rangetab <dLOCAL._FOR>
+ENDFOR
+DTEXT +0 +26 0 Durum:
+FOR 0 6
+	f_cliloc_statetab <dLOCAL._FOR>,<f_cliloc_statecode <dLOCAL._FOR>>,<dLOCAL.RF>,<dLOCAL.RL>
+ENDFOR
+
+DTEXT +0 +58 0 Metin:
+RESIZEPIC +50 +56 3000 330 24
+DTEXTENTRYLIMITED +54 +58 322 20 0 1 80 <CTAG.ClilocText>
+DTEXT +395 +58 0 Numara:
+RESIZEPIC +450 +56 3000 90 24
+DTEXTENTRYNUMERIC +454 +58 82 20 0 2 10
+BUTTON +550 +57 4005 4007 1 0 20
+DTEXT +585 +58 0 Ara
+BUTTON +640 +57 4017 4018 1 0 22
+DTEXT +675 +58 0 Temizle
+
+DTEXT +0 +86 0 <f_cliloc_query <dLOCAL.RF>,<dLOCAL.RL>,0> eşleşme
+IF !(<ISEMPTY <CTAG.ClilocMsg>>)
+	DTEXT +150 +86 044 <CTAG.ClilocMsg>
+ENDIF
+
+DHTMLGUMP +34 +110 66 22 1 0 <DEF.CENTER>NUMARA<DEF.CENTERE>
+DHTMLGUMP +102 +110 106 22 1 0 <DEF.CENTER>DURUM<DEF.CENTERE>
+DHTMLGUMP +210 +110 328 22 1 0 <DEF.CENTER>ENGLISH (Cliloc.enu)<DEF.CENTERE>
+DHTMLGUMP +540 +110 330 22 1 0 <DEF.CENTER>TÜRKÇE (Cliloc.trk)<DEF.CENTERE>
+f_cliloc_rows <f_cliloc_query <dLOCAL.FROM>,<dLOCAL.RL>,11>
+IF !(<dCTAG0.ClilocShown>)
+	DTEXT +38 +136 0389 Süzgece uyan numara yok.
+ENDIF
+
+// Önceki sayfa: sayfanın başından geriye 10 eşleşme.
+LOCAL.PREV=0
+IF (<LOCAL.FROM> > <LOCAL.RF>)
+	LOCAL.PREV=<f_cliloc_first <f_cliloc_query <dLOCAL.RF>,<EVAL <LOCAL.FROM>-1>,-10>>
+ENDIF
+CTAG.ClilocPrev=<dLOCAL.PREV>
+IF (<LOCAL.PREV>)
+	BUTTON +0 +388 5603 5607 1 0 12
+	DTEXT +20 +386 0 İlk
+	BUTTON +70 +388 5603 5607 1 0 10
+	DTEXT +90 +386 0 Önceki
+ENDIF
+IF (<dCTAG0.ClilocNext>)
+	BUTTON +170 +388 5601 5605 1 0 11
+	DTEXT +190 +386 0 Sonraki
+	BUTTON +260 +388 5601 5605 1 0 13
+	DTEXT +280 +386 0 Son
+ENDIF
+BUTTON +400 +385 4005 4007 1 0 30
+DTEXT +435 +386 0 Yeni cliloc ekle
+BUTTON +600 +385 4005 4007 1 0 31
+DTEXT +635 +386 0 Dosyaları yeniden oku
+DTEXT +0 +414 0389 Yeşil: çevrilmiş (metinler farklı). Gri: aynı metin ya da boş. Kırmızı: bir dosyada yok ya da argümanları tutmuyor.
+
+[DIALOG d_cliloc BUTTON]
+ON=0
+
+// Sayfalar: önceki, sonraki, ilk, son
+ON=10
+CTAG.ClilocFirst=<dCTAG0.ClilocPrev>
+CTAG.ClilocMsg=
+f_cliloc_show list
+
+ON=11
+CTAG.ClilocFirst=<dCTAG0.ClilocNext>
+CTAG.ClilocMsg=
+f_cliloc_show list
+
+ON=12
+CTAG.ClilocFirst=
+CTAG.ClilocMsg=
+f_cliloc_show list
+
+ON=13
+CTAG.ClilocFirst=<f_cliloc_first <f_cliloc_query <f_cliloc_bound <dCTAG0.ClilocRange>,0>,<f_cliloc_bound <dCTAG0.ClilocRange>,1>,-10>>
+CTAG.ClilocMsg=
+f_cliloc_show list
+
+// Ara: metin süzgeci; numara yazıldıysa liste o numaradan başlar.
+ON=20
+IF (<ISEMPTY <ARGTXT[1]>>)
+	CTAG.ClilocText=
+ELSE
+	CTAG.ClilocText="<ARGTXT[1]>"
+ENDIF
+CTAG.ClilocFirst=<ARGTXT[2]>
+CTAG.ClilocMsg=
+f_cliloc_show list
+
+// Temizle: metin ve durum süzgeci
+ON=22
+CTAG.ClilocText=
+CTAG.ClilocState=
+CTAG.ClilocFirst=
+CTAG.ClilocMsg=
+f_cliloc_show list
+
+ON=30
+CTAG.ClilocAddEn=
+CTAG.ClilocAddTr=
+CTAG.ClilocMsg=
+f_cliloc_show add
+
+// Dosyaları yeniden oku (dosya dışarıdan, UOFiddler gibi bir araçla değiştiyse)
+ON=31
+SERV.CLILOCRELOAD
+CTAG.ClilocMsg=Cliloc dosyaları yeniden okundu.
+f_cliloc_show list
+
+// Aralık
+ON=40 45
+CTAG.ClilocRange=<EVAL <ARGN1>-40>
+CTAG.ClilocFirst=
+CTAG.ClilocMsg=
+f_cliloc_show list
+
+// Durum süzgeci
+ON=50 56
+CTAG.ClilocState=<f_cliloc_statecode <EVAL <ARGN1>-50>>
+CTAG.ClilocFirst=
+CTAG.ClilocMsg=
+f_cliloc_show list
+
+// Satırı düzenle
+ON=100 109
+LOCAL.ID=<CTAG0.ClilocRow.<EVAL <ARGN1>-100>>
+CTAG.ClilocMsg=
+CTAG.ClilocConfirm=
+IF (<LOCAL.ID>)
+	CTAG.ClilocId=<dLOCAL.ID>
+	f_cliloc_show edit
+ELSE
+	f_cliloc_show list
+ENDIF
+
+[DIALOG d_cliloc_edit]
+<DEF.DlgStartPos>
+LOCAL.ID=<CTAG0.ClilocId>
+LOCAL.C=<SERV.CLILOCCOMPARE <dLOCAL.ID>,tr>
+RESIZE 0,0,920,470,Cliloc <dLOCAL.ID> (<f_cliloc_rangeof <dLOCAL.ID>>)
+DORIGIN 25 50
+DTEXT +0 +0 <f_cliloc_statehue <dLOCAL.C>> Durum: <f_cliloc_statelong <dLOCAL.C>>
+IF !(<ISEMPTY <CTAG.ClilocMsg>>)
+	DTEXT +0 +20 044 <CTAG.ClilocMsg>
+ENDIF
+
+DTEXT +0 +45 0 ENGLISH (Cliloc.enu)
+f_cliloc_block en,1,65,<dLOCAL.ID>,<QVAL <LOCAL.C> == 2 ? 1:0>
+DTEXT +0 +185 0 TÜRKÇE (Cliloc.trk)
+f_cliloc_block tr,2,205,<dLOCAL.ID>,<QVAL <LOCAL.C> == 1 ? 1:0>
+BUTTON +560 +319 4023 4024 1 0 3
+DTEXT +595 +320 0 Türkçeyi kaydet ve sonrakine geç
+
+BUTTON +0 +352 5603 5607 1 0 10
+DTEXT +20 +350 0 Önceki
+BUTTON +90 +352 5601 5605 1 0 11
+DTEXT +110 +350 0 Sonraki
+BUTTON +190 +349 4005 4007 1 0 20
+DTEXT +225 +350 0 Listeye dön
+// Silme sadece sunucunun aralıklarında; önce onay.
+IF (<LOCAL.ID> >= 3100000) && (<LOCAL.ID> <= 3999999)
+	IF (<dCTAG0.ClilocConfirm> == 40)
+		DTEXT +350 +350 026 Türkçe metin silinsin mi?
+	ELSEIF (<dCTAG0.ClilocConfirm> == 41)
+		DTEXT +350 +350 026 Numara iki dosyadan da silinsin mi?
+	ENDIF
+	IF (<dCTAG0.ClilocConfirm>)
+		BUTTON +620 +349 4023 4024 1 0 42
+		DTEXT +655 +350 026 Evet, sil
+		BUTTON +740 +349 4017 4018 1 0 43
+		DTEXT +775 +350 0 Vazgeç
+	ELSE
+		IF (<LOCAL.C> != 1) && (<LOCAL.C> != 0)
+			BUTTON +400 +349 4017 4018 1 0 40
+			DTEXT +435 +350 0 Türkçesini sil
+		ENDIF
+		BUTTON +580 +349 4017 4018 1 0 41
+		DTEXT +615 +350 0 Numarayı sil
+	ENDIF
+ENDIF
+DTEXT +0 +382 0389 Kutu boş bırakılırsa o dilde değişiklik olmaz. ~1_NAME~ gibi argümanlar iki dilde aynı numaralarla geçmeli.
+
+[DIALOG d_cliloc_edit BUTTON]
+ON=0
+
+// Kaydet: 1 İngilizce, 2 Türkçe, 3 Türkçe ve sonraki süzgece uyan numaraya geç
+ON=1 3
+LOCAL.N=2
+LOCAL.LANG=tr
+LOCAL.FILE=Cliloc.trk
+IF (<ARGN1> == 1)
+	LOCAL.N=1
+	LOCAL.LANG=en
+	LOCAL.FILE=Cliloc.enu
+ENDIF
+CTAG.ClilocConfirm=
+IF (<ISEMPTY <ARGTXT[<dLOCAL.N>]>>)
+	CTAG.ClilocMsg=Kutu boş: değişiklik yapılmadı.
+ELSE
+	// Emulatör metni reddederse sayaç değişmez; nedeni sistem mesajında.
+	LOCAL.REV=<SERV.CLILOCCHANGES>
+	SERV.CLILOCSET <dCTAG0.ClilocId>,<LOCAL.LANG>,"<ARGTXT[<dLOCAL.N>]>"
+	IF (<SERV.CLILOCCHANGES> == <LOCAL.REV>)
+		CTAG.ClilocMsg=Kaydedilmedi: nedeni sistem mesajında.
+	ELSE
+		CTAG.ClilocMsg=<dCTAG0.ClilocId> kaydedildi: <LOCAL.FILE> dosyasına yazıldı.
+		IF (<ARGN1> == 3)
+			IF !(<f_cliloc_step 1>)
+				CTAG.ClilocMsg=<dCTAG0.ClilocId> kaydedildi. Süzgece uyan sonraki numara yok.
+			ENDIF
+		ENDIF
+	ENDIF
+ENDIF
+f_cliloc_show edit
+
+ON=10
+CTAG.ClilocConfirm=
+CTAG.ClilocMsg=
+IF !(<f_cliloc_step 0>)
+	CTAG.ClilocMsg=Süzgece uyan önceki numara yok.
+ENDIF
+f_cliloc_show edit
+
+ON=11
+CTAG.ClilocConfirm=
+CTAG.ClilocMsg=
+IF !(<f_cliloc_step 1>)
+	CTAG.ClilocMsg=Süzgece uyan sonraki numara yok.
+ENDIF
+f_cliloc_show edit
+
+ON=20
+CTAG.ClilocConfirm=
+CTAG.ClilocMsg=
+f_cliloc_show list
+
+// Sil: önce onay sorulur
+ON=40 41
+CTAG.ClilocConfirm=<dARGN1>
+CTAG.ClilocMsg=
+f_cliloc_show edit
+
+ON=42
+LOCAL.WHAT=<dCTAG0.ClilocConfirm>
+LOCAL.REV=<SERV.CLILOCCHANGES>
+CTAG.ClilocConfirm=
+IF (<LOCAL.WHAT> == 40)
+	SERV.CLILOCDELETE <dCTAG0.ClilocId>,tr
+ELSEIF (<LOCAL.WHAT> == 41)
+	SERV.CLILOCDELETE <dCTAG0.ClilocId>
+ENDIF
+IF (<SERV.CLILOCCHANGES> == <LOCAL.REV>)
+	CTAG.ClilocMsg=Silinmedi: nedeni sistem mesajında.
+	f_cliloc_show edit
+ELSEIF (<LOCAL.WHAT> == 40)
+	CTAG.ClilocMsg=Türkçe metin silindi: Türk oyuncu İngilizcesini görür.
+	f_cliloc_show edit
+ELSE
+	CTAG.ClilocMsg=<dCTAG0.ClilocId> iki dosyadan silindi.
+	f_cliloc_show list
+ENDIF
+
+ON=43
+CTAG.ClilocConfirm=
+CTAG.ClilocMsg=
+f_cliloc_show edit
+
+[DIALOG d_cliloc_add]
+<DEF.DlgStartPos>
+RESIZE 0,0,920,280,Yeni cliloc
+DORIGIN 25 50
+IF !(<ISEMPTY <CTAG.ClilocMsg>>)
+	DTEXT +0 +0 026 <CTAG.ClilocMsg>
+ENDIF
+DTEXT +0 +25 0 Aralık:
+RADIO +60 +25 0d2 0d3 1 61
+DTEXT +83 +25 0 Sunucu (3500000-3999999)
+RADIO +290 +25 0d2 0d3 0 62
+DTEXT +313 +25 0 Paket (3300000-3499999)
+RADIO +510 +25 0d2 0d3 0 63
+DTEXT +533 +25 0 Emulatör (3200000-)
+RADIO +700 +25 0d2 0d3 0 64
+DTEXT +723 +25 0 Client (3100000-)
+DTEXT +0 +55 0 Numara:
+RESIZEPIC +60 +53 3000 90 24
+DTEXTENTRYNUMERIC +64 +55 82 20 0 3 10
+DTEXT +160 +55 0389 Boş bırakılırsa aralığın sıradaki boş numarası verilir.
+DTEXT +0 +90 0 English:
+RESIZEPIC +60 +88 3000 810 24
+DTEXTENTRYLIMITED +64 +90 802 20 0 1 500 <CTAG.ClilocAddEn>
+DTEXT +0 +120 0 Türkçe:
+RESIZEPIC +60 +118 3000 810 24
+DTEXTENTRYLIMITED +64 +120 802 20 0 2 500 <CTAG.ClilocAddTr>
+DTEXT +60 +148 0389 Türkçe boş bırakılırsa İngilizcesi iki dosyaya da yazılır. ~1_NAME~ gibi argümanlar iki metinde aynı olmalı.
+BUTTON +0 +180 4023 4024 1 0 1
+DTEXT +35 +181 0 Ekle
+BUTTON +120 +180 4005 4007 1 0 20
+DTEXT +155 +181 0 Listeye dön
+
+[DIALOG d_cliloc_add BUTTON]
+ON=0
+
+ON=20
+CTAG.ClilocMsg=
+f_cliloc_show list
+
+ON=1
+// Yazılanlar: eklenmezse pencere aynı metinlerle yeniden açılır.
+CTAG.ClilocAddEn=
+CTAG.ClilocAddTr=
+IF !(<ISEMPTY <ARGTXT[1]>>)
+	CTAG.ClilocAddEn="<ARGTXT[1]>"
+ENDIF
+IF !(<ISEMPTY <ARGTXT[2]>>)
+	CTAG.ClilocAddTr="<ARGTXT[2]>"
+ENDIF
+IF (<ISEMPTY <ARGTXT[1]>>)
+	CTAG.ClilocMsg=İngilizce metin yazılmadı.
+	f_cliloc_show add
+	RETURN 1
+ENDIF
+// Hedef: yazılan numara, yoksa seçilen aralığın sıradaki boş numarası.
+CTAG.ClilocAddTo=server
+IF (<ARGCHK[62]>)
+	CTAG.ClilocAddTo=pack
+ELSEIF (<ARGCHK[63]>)
+	CTAG.ClilocAddTo=emulator
+ELSEIF (<ARGCHK[64]>)
+	CTAG.ClilocAddTo=client
+ENDIF
+IF !(<ISEMPTY <ARGTXT[3]>>)
+	CTAG.ClilocAddTo="<ARGTXT[3]>"
+ENDIF
+LOCAL.REV=<SERV.CLILOCCHANGES>
+IF (<ISEMPTY <ARGTXT[2]>>)
+	SERV.CLILOCADD <CTAG.ClilocAddTo>,"<ARGTXT[1]>"
+ELSE
+	SERV.CLILOCADD <CTAG.ClilocAddTo>,"<ARGTXT[1]>"|"<ARGTXT[2]>"
+ENDIF
+IF (<SERV.CLILOCCHANGES> == <LOCAL.REV>)
+	CTAG.ClilocMsg=Eklenmedi: nedeni sistem mesajında.
+	f_cliloc_show add
+ELSE
+	CTAG.ClilocId=<SERV.CLILOCLAST>
+	CTAG.ClilocAddEn=
+	CTAG.ClilocAddTr=
+	CTAG.ClilocConfirm=
+	CTAG.ClilocMsg=<SERV.CLILOCLAST> eklendi. Script'te: SYSMESSAGELOC renk,<SERV.CLILOCLAST>
+	f_cliloc_show edit
+ENDIF
+
+[EOF]
