@@ -1129,7 +1129,11 @@ EN: 56TX. Tamper event of the character list checks (docs/ClientApi.md section 1
                        copied. The token is deleted on the client and the two-factor code is asked; section 19.9.
                        An expired token, one sealed with another key or one older than the account's two-factor
                        setup is only refused, without an event. The TX client does not send its token when the
-                       device id changed, so an honest player does not cause this event)
+                       device id changed, so an honest player does not cause this event), ReconnectToken (the
+                       reconnect token in the report belongs to another account or device: it was copied. The pin
+                       and the two-factor code are asked as usual; section 43. An expired token, one sealed with
+                       another key or one issued before the pin or the two-factor setup changed is only refused,
+                       without an event)
     and the common variables and decisions of the tamper events (above f_onclient_packetmap).
     Example:
       IF (STRCMP(<ARGS>,DeviceToken) == 0)
@@ -1152,7 +1156,10 @@ TR: 56TX. Karakter listesinin denetimlerinin (docs/ClientApi.md Bölüm 19) kurc
                        başka bir hesabın ya da cihazın: kopyalanmış. Jeton client'ta sildirilir, iki adımlı kod
                        sorulur; Bölüm 19.9. Süresi dolan, başka anahtarla mühürlenen ya da hesabın iki adımlı
                        doğrulaması yeniden kurulmuş jeton sadece reddedilir, olay çıkmaz. TX client'ı cihaz kimliği
-                       değişince jetonunu göndermez: dürüst oyuncu bu olayı üretmez)
+                       değişince jetonunu göndermez: dürüst oyuncu bu olayı üretmez), ReconnectToken (raporla gelen
+                       yeniden giriş jetonu başka bir hesabın ya da cihazın: kopyalanmış. Pin ve iki adımlı kod her
+                       zamanki gibi sorulur; Bölüm 43. Süresi dolan, başka anahtarla mühürlenen ya da pin ya da iki
+                       adımlı doğrulama değişmeden önce verilmiş jeton sadece reddedilir, olay çıkmaz)
     ve kurcalama olaylarının ortak değişkenleri ve kararları (f_onclient_packetmap'in üstünde).
     Örnek:
       IF (STRCMP(<ARGS>,DeviceToken) == 0)
@@ -1684,6 +1691,10 @@ EN: 56TX. Called when the TX client sends its report on the character list (Clie
       LOCAL.DeviceToken  --> device token (DeviceToken in sphere.ini, section 19.9): 0 none, 1 valid (the
                              two-factor code is not asked on this device), 2 refused (expired, another key, another
                              account or device, or the two-factor setup changed: the code is asked)
+      LOCAL.ReconnectToken --> reconnect token (ReconnectToken in sphere.ini, section 43): 0 none (an ordinary
+                             login), 1 valid (a dropped session is resumed: the pin and the two-factor code are not
+                             asked), 2 refused (expired, the setting is off, another key, another account or device,
+                             or the pin or the two-factor setup changed: both are asked as usual)
       LOCAL.Device       --> device id of the client's launch notice (empty while it is not known)
     Return:
       0 --> allow (default)
@@ -1710,6 +1721,10 @@ TR: 56TX. TX client'ı karakter listesinde raporunu gönderince çağrılır (sp
       LOCAL.DeviceToken  --> cihaz jetonu (sphere.ini'de DeviceToken, Bölüm 19.9): 0 yok, 1 geçerli (bu cihazda iki
                              adımlı kod sorulmaz), 2 reddedildi (süresi dolmuş, başka anahtar, başka hesap ya da
                              cihaz, ya da iki adımlı doğrulama yeniden kurulmuş: kod sorulur)
+      LOCAL.ReconnectToken --> yeniden giriş jetonu (sphere.ini'de ReconnectToken, Bölüm 43): 0 yok (olağan giriş),
+                             1 geçerli (kopan oturum sürdürülüyor: pin ve iki adımlı kod sorulmaz), 2 reddedildi
+                             (süresi dolmuş, ayar kapalı, başka anahtar, başka hesap ya da cihaz, ya da pin ya da iki
+                             adımlı doğrulama değişmiş: ikisi de her zamanki gibi sorulur)
       LOCAL.Device       --> client'ın açılış bildirimindeki cihaz kimliği (henüz bilinmiyorsa boş)
     Dönüş:
       0 --> kabul (varsayılan)
