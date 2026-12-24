@@ -409,6 +409,15 @@ DHTMLGUMP +0 +270 220 25 1 0 Sohbet Adı: <ACCOUNT.CHATNAME>
 DHTMLGUMP +0 +300 220 25 1 0 Karakter sayısı: <ACCOUNT.CHARS>
 BUTTON +190 +300 4005 4007 0 2 2
 
+// Sunucunun ölçtüğü gecikme (ClientLatency; sadece TX client'ı): son ölçümlerin ortalaması ve en yükseği
+IF (<ISPLAYER>) && (<ISONLINE>)
+	IF (<LATENCY.SAMPLES>)
+		DHTMLGUMP +0 +330 220 25 1 0 Gecikme: <LATENCY.AVG> ms (en çok <LATENCY.MAX> ms)
+	ELSE
+		DHTMLGUMP +0 +330 220 25 1 0 Gecikme: ölçülmedi
+	ENDIF
+ENDIF
+
 
 PAGE 2
 DORIGIN 230 50
