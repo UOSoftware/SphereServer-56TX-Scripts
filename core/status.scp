@@ -1,0 +1,290 @@
+VERSION=TX
+
+[COMMENT status]
+TX client'ının "Custom" status penceresi (UOSoft TX client'ı; oyuncuda Seçenekler > Genel > status türü, sunucuda
+ sphereClientOptions.ini'de UseStatusGump=3). Old, Modern ve Extended pencereleri bu dosyadan etkilenmez. Ayrıntısı
+ emulatörün docs/ClientApi.md'sinde, Bölüm 49.
+
+Bir alanın değeri şu sırayla bulunur, sonraki öncekini ezer:
+ 1. client'a gömülü varsayılan (Extended'ın görünümü),
+ 2. ortak düzen: STATUSLINE hits,
+ 3. seçili düzen: STATUSLINE savasci.hits (oyuncuda STATUSLAYOUT savasci),
+ 4. oyuncunun kendi seçimi (pencerenin çarkı); LOCKED=1 yazılan öğeyi oyuncu değiştiremez.
+Bu yüzden her satır isteğe bağlıdır: silinen alan, silinen bölüm ve boş dosya client'ın varsayılanına döner. Aşağıdaki
+ ortak düzen o varsayılanın aynısıdır, değiştirmeye hazır dursun diye tam yazılmıştır.
+
+Bölümler ve alanları:
+ STATUSGUMP         BACKGROUND (gump), COLOR, DEFAULTS (0: hazır öğeler çizilmez, sadece dosyadakiler)
+ STATUSBAR ad       VALUE, MAX, P, WIDTH, EMPTY, FULL, POISONED, YELLOW (gump), EMPTYCOLOR, FULLCOLOR,
+                    DIRECTION (right, left, up)
+ STATUSLINE ad      LABEL, VALUE. İkisi için P, COLOR, FONT, SIZE, WIDTH, ALIGN (left, center, right), BORDER; ayrı ayrı
+                    LABELP, LABELCOLOR, LABELFONT..., VALUEP, VALUECOLOR, VALUEFONT...
+ STATUSBUTTON ad    P, GUMP (normal,basılı), COLOR, ACTION (basınca oyuncunun üzerinde çalışan komut ya da fonksiyon)
+ STATUSIMAGE ad     P, GUMP ya da ITEM (eşyanın adı ya da numarası), COLOR
+ Hepsinde           SHOW (0 gizler), TOOLTIP, LOCKED, ORDER (büyük olan üstte)
+
+Hazır adlar: bar hits, mana, stam; satır name, str, dex, int, hits, stam, mana, damage, armor, weight, food, age, gold,
+ murder, ping, buffs; düğme cog (ayarlar), buffs, lockstr, lockdex, lockint. VALUE yazılmayan hazır satırın değerini
+ client kendisi yazar. Başka bir ad yeni öğedir: satırda VALUE ve P, barda VALUE, MAX ve P, düğmede GUMP ve P, resimde
+ GUMP ya da ITEM ve P gerekir.
+
+Değerlerde <...> yazılır, oyuncunun üzerinde hesaplanır: VALUE=<dTAG0.VipPuan>, SHOW=<ISGM>. Pencere açılınca hepsi, sonra
+ saniyede bir; sadece değişen gider, penceresi kapalı oyuncu için hesaplanmaz. HITS, MAXHITS, MANA, MAXMANA, STAM ve
+ MAXSTAM client'ın kendi değerleridir, saniyeyi beklemez. WEIGHT ve MAXWEIGHT onda birliktir.
+
+FONT: sayı UO'nun unicode fontu (1), ascii ve sayı eski fontu (ascii3), ya da client'a gömülü yazı tipi: Alagard,
+ Avadonian, AvatarWater, ChakraPetch-Regular, Diablo, HankenGrotesk-SemiBold, Jura-Regular, KingthingsExeter,
+ LeagueSpartan-Bold, Roboto-Regular, RobotoSlab-Regular, UO-Classic. SIZE sadece gömülü yazı tiplerinde geçer.
+
+LABEL= boş yazılırsa etiket kalkar. Baştaki ve sondaki boşluk için tırnak: LABEL="VIP ". Rengi yazılmayan ad ünvan
+ renginde (notoriety), öteki yazılar oyuncunun status yazısı rengindedir.
+Değişiklik RESYNC'ten sonra açık pencerelere kendiliğinden gider. Yanlış yazılan satır log'a düşer, sadece o atlanır.
+
+
+////////////////////////////////////////////////////////////
+// Ortak düzen
+////////////////////////////////////////////////////////////
+[STATUSGUMP]
+BACKGROUND=02a6e
+
+// ---- Barlar
+[STATUSBAR hits]
+VALUE=<HITS>
+MAX=<MAXHITS>
+P=34,12
+WIDTH=109
+EMPTY=0805
+FULL=0806
+POISONED=0808
+YELLOW=0809
+TOOLTIP=Hits
+
+[STATUSBAR mana]
+VALUE=<MANA>
+MAX=<MAXMANA>
+P=34,25
+WIDTH=109
+EMPTY=0805
+FULL=0806
+TOOLTIP=Mana
+
+[STATUSBAR stam]
+VALUE=<STAM>
+MAX=<MAXSTAM>
+P=34,38
+WIDTH=109
+EMPTY=0805
+FULL=0806
+TOOLTIP=Stam
+
+// ---- Ad
+[STATUSLINE name]
+P=108,10
+WIDTH=320
+ALIGN=center
+FONT=ascii3
+BORDER=1
+
+// ---- Birinci sütun
+[STATUSLINE str]
+LABEL=Str:
+LABELP=25,70
+VALUEP=55,70
+
+[STATUSLINE dex]
+LABEL=Dex:
+LABELP=25,98
+VALUEP=55,98
+
+[STATUSLINE int]
+LABEL=Int:
+LABELP=25,127
+VALUEP=55,127
+
+// ---- İkinci sütun
+[STATUSLINE hits]
+LABEL=Hits:
+LABELP=95,70
+VALUEP=128,70
+
+[STATUSLINE stam]
+LABEL=Stam:
+LABELP=95,98
+VALUEP=128,98
+
+[STATUSLINE mana]
+LABEL=Mana:
+LABELP=95,127
+VALUEP=128,127
+
+// ---- Üçüncü sütun
+[STATUSLINE damage]
+LABEL=Dam:
+LABELP=162,70
+VALUEP=190,70
+
+[STATUSLINE armor]
+LABEL=Ar:
+LABELP=162,98
+VALUEP=181,98
+
+// Alt alta iki sayı, arada çizgi, yanında "kg". Tek satır için VALUE yazılır:
+// VALUE=<EVAL <WEIGHT>/10>/<EVAL <MAXWEIGHT>/10> kg
+[STATUSLINE weight]
+P=165,127
+
+// ---- Dördüncü sütun
+[STATUSLINE age]
+LABEL=Age:
+LABELP=228,70
+VALUEP=255,70
+
+[STATUSLINE food]
+LABEL=Food:
+LABELP=228,98
+VALUEP=260,98
+
+[STATUSLINE gold]
+LABEL=Gold:
+LABELP=227,127
+VALUEP=258,127
+
+// ---- Beşinci sütun
+[STATUSLINE murder]
+LABEL=MD:
+LABELP=305,70
+VALUEP=330,70
+
+[STATUSLINE ping]
+LABEL=Ping:
+LABELP=305,98
+VALUEP=330,98
+
+// ---- Düğmeler
+// Buff penceresinin düğmesi ve yanındaki yazı
+[STATUSBUTTON buffs]
+P=155,40
+
+[STATUSLINE buffs]
+LABEL=Buffs
+P=173,40
+
+// Pencerenin ayarları. GUMP yazılırsa çark yerine o resim.
+[STATUSBUTTON cog]
+P=363,40
+
+// Str, dex ve int'in kilitleri; resimleri kilidin durumundan gelir
+[STATUSBUTTON lockstr]
+P=8,73
+
+[STATUSBUTTON lockdex]
+P=8,102
+
+[STATUSBUTTON lockint]
+P=8,130
+
+
+////////////////////////////////////////////////////////////
+// Örnek düzen: seçilmedikçe kimse görmez. Denemek için oyunda (yönetici) .STATUSLAYOUT ornek, geri dönmek için
+// .STATUSLAYOUT= yazılır. Oyunculara vermek için girişte seçilir (kaydedilmez, her girişte yeniden):
+// ON=@Login
+// STATUSLAYOUT ornek
+// Yazılmayan alanlar yukarıdaki ortak düzenden gelir.
+////////////////////////////////////////////////////////////
+[STATUSLINE ornek.name]
+FONT=Alagard
+SIZE=24
+COLOR=0481
+
+[STATUSLINE ornek.str]
+LABEL=Güç
+LABELCOLOR=021
+
+[STATUSLINE ornek.dex]
+LABEL=Çev
+LABELCOLOR=021
+
+[STATUSLINE ornek.int]
+LABEL=Zek
+LABELCOLOR=021
+
+// Can yarının altındayken kırmızı
+[STATUSLINE ornek.hits]
+LABEL=Can
+LABELCOLOR=026
+VALUE=<HITS>/<MAXHITS>
+VALUECOLOR=<QVAL <HITS> < (<MAXHITS>/2) ? 026:0>
+VALUEP=119,70
+FONT=Roboto-Regular
+SIZE=12
+
+[STATUSLINE ornek.stam]
+LABEL=Sta
+LABELCOLOR=035
+VALUE=<STAM>/<MAXSTAM>
+VALUEP=119,98
+FONT=Roboto-Regular
+SIZE=12
+
+[STATUSLINE ornek.mana]
+LABEL=Man
+LABELCOLOR=05
+VALUE=<MANA>/<MAXMANA>
+VALUEP=119,127
+FONT=Roboto-Regular
+SIZE=12
+
+[STATUSLINE ornek.armor]
+LABEL=Zırh
+VALUEP=193,98
+
+// Tek satır; yükün yüzde 80'inden sonra kırmızı
+[STATUSLINE ornek.weight]
+VALUE=<EVAL <WEIGHT>/10>/<EVAL <MAXWEIGHT>/10> kg
+VALUECOLOR=<QVAL <WEIGHT> > ((<MAXWEIGHT>*8)/10) ? 026:0>
+FONT=Roboto-Regular
+SIZE=12
+
+// Zeminde simgesi olan kutular: etiketsiz, değer simgenin yanında
+[STATUSLINE ornek.age]
+LABEL=
+
+[STATUSLINE ornek.food]
+LABEL=
+
+[STATUSLINE ornek.murder]
+LABEL=
+VALUEP=343,70
+
+[STATUSLINE ornek.ping]
+LABEL=
+VALUEP=343,98
+
+[STATUSLINE ornek.gold]
+LABEL=Altın
+LABELCOLOR=035
+VALUEP=262,127
+
+// Yeni satır: puanı olmayan oyuncuda görünmez
+[STATUSLINE ornek.vip]
+LABEL="VIP "
+VALUE=<dTAG0.VipPuan>
+SHOW=<TAG0.VipPuan>
+P=228,40
+FONT=HankenGrotesk-SemiBold
+COLOR=044
+TOOLTIP=VIP puanın: <dTAG0.VipPuan>
+LOCKED=1
+
+// Yeni düğme: ACTION'a bir fonksiyon (ACTION=f_ad) ya da DIALOG d_ad da yazılır
+[STATUSBUTTON ornek.gunluk]
+P=325,40
+GUMP=0fa5,0fa6
+ACTION=OPENCLIENTGUMP journal
+TOOLTIP=Günlük
+
+[STATUSIMAGE ornek.senet]
+P=286,32
+ITEM=i_deed
+
+[EOF]

@@ -37,7 +37,8 @@ Folders: a file goes to the folder of its main section type.
   roomdefs/      ROOMDEF
   teleporters/   TELEPORTERS
   moongates/     MOONGATES
-  core/          section types with a single file: NAMES, SKILL, NEWBIE, STARTS, BONUS, OBJSDBEXCLUDE, WORDFILTER, EMAILMSG
+  core/          section types with a single file: NAMES, SKILL, NEWBIE, STARTS, BONUS, OBJSDBEXCLUDE, WORDFILTER, EMAILMSG,
+                 STATUSGUMP, STATUSBAR, STATUSLINE, STATUSBUTTON, STATUSIMAGE
   systems/       whole systems kept together (guilds, towns, houses, ships)
   tools/         one-off maintenance scripts, not loaded: copy one in for the job, then remove it
 A folder line below loads the .scp files of that folder only, not of its
@@ -80,6 +81,7 @@ core/starts.scp
 core/bonuses.scp // [BONUS]: ITEMDEF ve CHARDEF'lerin BONUSES='inden önce
 core/wordfilter.scp // [WORDFILTER]: kelime filtresinin listeleri (WordFilter)
 core/emailmsgs.scp // [EMAILMSG]: hesap maillerinin metinleri (client hesabı: mail onayı, şifre sıfırlama, pin)
+core/status.scp // [STATUSGUMP], [STATUSLINE]...: TX client'ının Custom status penceresi
 
 // Server functions (f_on*)
 functions/functions_serv_triggers.scp

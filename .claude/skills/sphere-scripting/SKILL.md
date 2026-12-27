@@ -300,6 +300,12 @@ RETURN 1
   (`FAMILYCREATE`, `<FAMILY>`), ticket ve ihbar (`TICKETNEW`, `REPORTNEW`), kelime filtresi (`[WORDFILTER]`), hesap
   pin'i (`.pin`), kervan (`t_multi_movable`), `.STAT`, `.MAKELAST`, `.MTELE`, Discord (`SERV.DISCORD.*`). Bunların
   paketteki karşılığı çoğunlukla sadece dialog ve konuşma komutudur; kuralı yeniden yazma, motorunkini çağır.
+- **Status penceresi (sadece TX client'ı, "Custom" türü):** görünümü script'ten: `[STATUSGUMP]`, `[STATUSBAR ad]`,
+  `[STATUSLINE ad]` (`LABEL`, `VALUE`, `P`, `COLOR`, `FONT`..., önekle ayrı ayrı `LABELP`, `VALUECOLOR`),
+  `[STATUSBUTTON ad]` (`ACTION` sunucuda çalışır), `[STATUSIMAGE ad]`. Hazır adların (`hits`, `gold`...) yazılmayan alanı
+  client'ın varsayılanından gelir; değerdeki `<...>` oyuncunun üzerinde saniyede bir hesaplanır. `[STATUSLINE
+  savasci.hits]` sadece `STATUSLAYOUT savasci` seçilen oyuncuda (kaydedilmez, `@Login`'de seçilir). Alanların tamamı ve
+  bir örnek düzen paketin `core/status.scp`'sinde.
 - **Puanlar:** oyuncuda ve guild/town taşında adlı türler, TAG yerine: `POINTADD guild,10`, `POINTREMOVE guild,10`
   (0'da durur), `POINT.guild += 10`, `<POINT.guild>` (yoksa 0), `<POINT>` toplam, `<POINTCOUNT>`,
   `<POINTAT.n.KEY/VAL>`; char'dan taşa `GUILD.POINTADD guild,10`, üyelerin toplamı `<GUILD.POINTMEMBERS.guild>`.
