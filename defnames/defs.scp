@@ -193,6 +193,7 @@ attr_shardbound         010000000 //Unused: No info.
 attr_accountbound       020000000 //Unused: No info.
 attr_characterbound     040000000 //Unused: No info.
 attr_canuse_paralyzed	080000000 //Can item usable while paralyzed?
+attr_mul                0100000000 //56TX: with attr_static, the next SERV.SAVESTATICS moves the item into statics<n>.mul (UNMUL does the reverse)
 attr_cannotrepair       0400000000000 //Item cannot be repair
 //attr_factionitem        080000000000000 //Unused.
 //attr_vvvitem            0100000000000000 //Unused.

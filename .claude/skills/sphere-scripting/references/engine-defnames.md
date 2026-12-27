@@ -13,7 +13,7 @@ Pakette tanımlı olmasa da motorun tanımladığı adlar (`src/scripts/defs_eng
 - mem_flags (14)
 - stat_flags (31)
 - speedmode_defs (5)
-- attr_flags (33)
+- attr_flags (34)
 - can_m_flags (21)
 - sector_flags (2)
 - alignments (13)
@@ -268,6 +268,7 @@ attr_shardbound 010000000
 attr_accountbound 020000000
 attr_characterbound 040000000
 attr_canuse_paralyzed 080000000
+attr_mul 0100000000
 attr_cannotrepair 0400000000000
 ```
 
