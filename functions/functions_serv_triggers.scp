@@ -87,6 +87,9 @@ f_onclient_integrity
 f_onclient_heartbeat
 f_onclient_input
 f_onclient_char_takeover
+f_onclient_processlist
+f_onclient_netinfo
+f_onclient_sitestatus
 f_onclient_account_create
 f_onclient_report
 
@@ -1633,6 +1636,100 @@ SRC.F_BUGTRACK_BAR // ekranın altındaki bugtrack bar'ı (dialogs/dialogs_bugtr
 //       IF (<dARGN2> == 0)
 //           RETURN 1
 //       ENDIF
+
+
+[FUNCTION f_onclient_processlist]
+// EN: 56TX. The TX client answered GETPROCESSLIST (docs/ClientApi.md section 48): the names of the programs that have an
+//     open window on the player's computer, not their window titles. A GM types .xgetprocesslist and targets the
+//     player; a script writes GETPROCESSLIST on the player (SRC.GETPROCESSLIST). Every question is written to the log
+//     and to the audit record (client.processlist). An answer that was not asked for is ignored. The list is the
+//     client's own word: a modified client can lie, it is no proof on its own. The client's privacy notice tells the
+//     players that the staff can ask for it.
+//     Variables:
+//       SRC             --> the player
+//       ARGS            --> names, comma separated (at most 2000 bytes)
+//       ARGN1           --> number of programs
+//       LOCAL.Requester --> UID of the character who asked, 0: the server
+//       The whole list stays readable until the next answer: <SRC.PROCESSLIST.COUNT>, <SRC.PROCESSLIST.0>...
+//     Return:
+//       0 --> the list is written to the staff member who asked, or to the log if the server asked (default)
+//       1 --> it is not written
+//     Example (a warning in the log for one program):
+//       IF (STRMATCH(*autohotkey*,<ARGS>))
+//           SERV.LOG <SRC.NAME> (<SRC.ACCOUNT>): AutoHotkey is open
+//       ENDIF
+// TR: 56TX. TX client'ı GETPROCESSLIST'e cevap verdi (docs/ClientApi.md Bölüm 48): oyuncunun bilgisayarında penceresi
+//     açık olan programların adları, pencere başlıkları değil. GM .xgetprocesslist yazıp oyuncuyu seçer; script
+//     oyuncuda GETPROCESSLIST yazar (SRC.GETPROCESSLIST). Her soru log'a ve olay kaydına (client.processlist) yazılır.
+//     Sorulmamış cevap yok sayılır. Liste client'ın sözüdür: değiştirilmiş client yalan söyleyebilir, tek başına kanıt
+//     değildir. Yetkilinin bunu isteyebileceğini oyuncuya client'ın gizlilik metni söyler.
+//     Değişkenler:
+//       SRC             --> oyuncu
+//       ARGS            --> adlar, virgülle (en çok 2000 byte)
+//       ARGN1           --> program sayısı
+//       LOCAL.Requester --> soran karakterin UID'si, 0: sunucu
+//       Listenin tamamı sonraki cevaba kadar okunur: <SRC.PROCESSLIST.COUNT>, <SRC.PROCESSLIST.0>...
+//     Dönüş:
+//       0 --> liste soran yetkiliye, sunucu sorduysa log'a yazılır (varsayılan)
+//       1 --> yazılmaz
+//     Örnek (bir program için log'a uyarı):
+//       IF (STRMATCH(*autohotkey*,<ARGS>))
+//           SERV.LOG <SRC.NAME> (<SRC.ACCOUNT>): AutoHotkey açık
+//       ENDIF
+
+
+[FUNCTION f_onclient_netinfo]
+// EN: 56TX. The TX client answered GETNETINFO (.xgetnetinfo; docs/ClientApi.md section 48): its connection as the
+//     client itself measures it. The latency measured by the server is <SRC.LATENCY>.
+//     Variables:
+//       SRC             --> the player
+//       ARGN1           --> ping, ms (average of the last 5)
+//       ARGN2           --> average ping, ms (average of the last 20)
+//       ARGN3           --> route of the game connection: 0 direct, 1 proxy
+//       LOCAL.Requester --> UID of the character who asked, 0: the server
+//       The others until the next answer: <SRC.NETINFO.PINGSOUT>, .PINGSIN, .BYTESIN, .BYTESOUT, .PACKETSIN,
+//       .PACKETSOUT (since the client connected; in and out as the client sees them)
+//     Return:
+//       0 --> written to the staff member who asked, or to the log if the server asked (default)
+//       1 --> not written
+// TR: 56TX. TX client'ı GETNETINFO'ya cevap verdi (.xgetnetinfo; docs/ClientApi.md Bölüm 48): bağlantısı, client'ın kendi
+//     ölçtüğüyle. Sunucunun ölçtüğü gecikme <SRC.LATENCY>.
+//     Değişkenler:
+//       SRC             --> oyuncu
+//       ARGN1           --> ping, ms (son 5'in ortalaması)
+//       ARGN2           --> ortalama ping, ms (son 20'nin ortalaması)
+//       ARGN3           --> oyun bağlantısının yolu: 0 doğrudan, 1 proxy
+//       LOCAL.Requester --> soran karakterin UID'si, 0: sunucu
+//       Ötekiler sonraki cevaba kadar: <SRC.NETINFO.PINGSOUT>, .PINGSIN, .BYTESIN, .BYTESOUT, .PACKETSIN, .PACKETSOUT
+//       (client bağlandığından beri; IN client'a gelen, OUT client'tan giden)
+//     Dönüş:
+//       0 --> soran yetkiliye, sunucu sorduysa log'a yazılır (varsayılan)
+//       1 --> yazılmaz
+
+
+[FUNCTION f_onclient_sitestatus]
+// EN: 56TX. The TX client answered GETSITESTATUS (.xgetsitestatus; docs/ClientApi.md section 48): can it reach the
+//     server's client API? Updates, news and the profile backup come from there; the game connection does not need it.
+//     Variables:
+//       SRC             --> the player
+//       ARGN1           --> HTTP status the client got (200: fine), 0: it could not reach the API
+//       ARGN2           --> duration of the request, ms
+//       LOCAL.Requester --> UID of the character who asked, 0: the server
+//       Until the next answer: <SRC.SITESTATUS>, <SRC.SITESTATUS.MS>
+//     Return:
+//       0 --> written to the staff member who asked, or to the log if the server asked (default)
+//       1 --> not written
+// TR: 56TX. TX client'ı GETSITESTATUS'a cevap verdi (.xgetsitestatus; docs/ClientApi.md Bölüm 48): sunucunun client
+//     API'sine ulaşabiliyor mu? Güncelleme, haberler ve profil yedeği oradan gelir; oyun bağlantısı ona bakmaz.
+//     Değişkenler:
+//       SRC             --> oyuncu
+//       ARGN1           --> client'ın aldığı HTTP kodu (200: sorun yok), 0: API'ye ulaşamadı
+//       ARGN2           --> isteğin süresi, ms
+//       LOCAL.Requester --> soran karakterin UID'si, 0: sunucu
+//       Sonraki cevaba kadar: <SRC.SITESTATUS>, <SRC.SITESTATUS.MS>
+//     Dönüş:
+//       0 --> soran yetkiliye, sunucu sorduysa log'a yazılır (varsayılan)
+//       1 --> yazılmaz
 
 
 [FUNCTION f_onclient_account_create]
