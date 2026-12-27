@@ -155,4 +155,13 @@ staffrobe_color_owner    022
 staffrobe_color_founder  022
 staffrobe_color_root     022
 
+[DEFNAME object_glow]
+// 0.56TX: parlamanın modları, sadece TX client'ında görünür: GLOW=<mod>[,renk[,süre ms[,güç %]]]
+//  ör. GLOW=glow_shine   GLOW=glow_pulse,0481   GLOW=glow_blink,021,600,150
+glow_none               0
+glow_pulse              1       // yavaşça artıp azalır
+glow_blink              2       // yanıp söner
+glow_shine              3       // üstünden ışık geçer
+glow_steady             4       // hep aynı
+
 [EOF]
