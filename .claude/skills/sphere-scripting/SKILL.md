@@ -287,6 +287,9 @@ RETURN 1
   Aralıkta, durumla ve metinle arama `<SERV.CLILOCSEARCH ilk,son,sayı,durumlar,dil[,metin]>` (virgüllü numaralar, yoksa
   0; sayı 0 ise eşleşenlerin sayısı), uzun metnin başı `<CLILOCTEXT.tr.n,<harf>>`. Oyunda hepsinin arayüzü paketin
   cliloc editörü: `.CLILOCEDIT` (`dialogs/dialogs_cliloc.scp`; karşılaştırma, arama, kaydetme, ekleme).
+- **fonts.mul ikonu metinle yazılır.** Client'ın yazı tiplerinde bazı simgelerin yerinde ikon vardır: `MESSAGE @0,9 «`
+  (`@renk,yazıtipi`). İkon ancak yazı tipi yazılıysa ve ASCII dışı karakterlerin hepsi `¡` ile `¿` arasındaysa
+  (U+00A1-U+00BF) görünür; Türkçe harf karışırsa, unicode istenirse (`@0,9,1`) ya da cliloc'la giderse simgenin kendisi.
 - **Gömülü yardımcılar** (`[FUNCTION]` yazmadan): `<ISBLANK>`, `STR*` ailesi, `<NUMBERFORMAT sayı>`, tarih ve süre
   (`<DATEFORMAT>`, `<DATEDIFFFORHUMANS>`, `<DURATIONFORHUMANS saniye>` "10 minutes"/"10 dakika", çalışan kodun
   dilinde; seçenekleri kaynakta `DateTimeHelpers`), `<VALIDATE kurallar,değer>`, dizi (`<ARRAYCOUNT>`...),
