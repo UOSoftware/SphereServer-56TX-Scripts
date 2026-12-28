@@ -23,6 +23,14 @@ picinpic x,y,gump,spritex,spritey,width,height  // Add sprite picture (required 
 tilepic x,y,itemid                              // Add item picture from tiledata.mul
 tilepichue x,y,itemid,hue[,hareket]             // Add hued item picture from tiledata.mul; hareket 1: resim animdata'daki kareleriyle döner (sadece TX client'ı, docs/ClientApi.md Bölüm 40)
 // gumppic ve tilepichue'nün rengi öteki sayılar gibi okunur: başında 0 onaltılık (0481 = 1153), defname ve <EVAL> de olur.
+icon x y ikon boyut [renk]                      // Client'ın içindeki ikon (sadece TX client'ı, docs/ClientApi.md Bölüm 51)
+// ikon        : paket:ad. Paketler: ti (Tabler), ti-filled, ri (Remix), bi (Bootstrap), fa-solid, fa-regular, fa-brands
+//               (markalar). Adı oyunda -iconbrowser ile aranır, tıklanınca panoya kopyalanır. Dosya gerekmez.
+// boyut       : piksel, 1-256. renk: dtext'inki gibi; 0 ya da yazılmazsa client'ın kendi rengi.
+// Argümanlar boşlukla ayrılır.
+// Örnek:
+// ICON 20 20 ti:trophy 28
+// ICON 60 20 fa-brands:discord 28 1153
 
 TEXTS
 text x,y,color,index (OBSOLETE)                                               // Add text (index-based)
@@ -45,6 +53,16 @@ buttontileart x,y,unpressed_gump,pressed_gump,ispressable,destpage,id,tileid,til
 radio x,y,unchecked_gump,checked_gump,ispressed,id                                                // Add radio button
 checkbox x,y,unchecked_gump,checked_gump,ispressed,checkid                                        // Add checkbox button
 group id                                                                                          // Group a bunch of radios/checkboxes
+iconbutton x y w h ispressable destpage id stil renk ikon metin                                   // İkonlu düğme (docs/ClientApi.md Bölüm 51)
+// iconbutton  : ispressable, destpage ve id button'ınki gibi; cevap da: ON=id.
+// stil        : 0 normal, 1 ana düğme, 2 tehlikeli (silme, vazgeçme), 3 menü satırı (sayfası açıkken vurgulu).
+// renk        : yazının rengi, dtext'inki gibi; 0 client'ın kendi rengi.
+// ikon        : icon'daki gibi; - ikonsuz. metin satırın geri kalanı, boş olabilir (sadece ikon).
+// Öteki client'larda düz düğme (4005) ve sağında yazısı görünür.
+// Örnek (dialogs_helppage.scp'de tam bir pencere var):
+// ICONBUTTON 20 50 135 28 0 1 1 3 0 ti:home Ana sayfa
+// ICONBUTTON 20 90 135 28 1 0 20 1 0 ti:send Gönder
+// ICONBUTTON 20 125 28 28 1 0 21 2 0 ti:trash
 buttonsound [ses]                                                                                 // Sonraki düğmelerin, onay kutularının ve seçenek düğmelerinin tıklama sesi (sadece TX client'ı, docs/ClientApi.md Bölüm 41)
 // buttonsound : yazıldığı yerden sonraki button, buttontileart, checkbox ve radio'ları etkiler; bir sonraki buttonsound'a
 //               ya da dialog'un sonuna kadar (page değiştirmez). Ekrana bir şey çizmez.

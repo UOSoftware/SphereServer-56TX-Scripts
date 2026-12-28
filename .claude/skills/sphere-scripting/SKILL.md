@@ -229,6 +229,12 @@ RETURN 1
   başında 0 onaltılık (`0481` = 1153), defname ve `<EVAL>` olur. Eşya resminin sonundaki `1` resmi animdata'daki
   kareleriyle döndürür (sadece TX client'ı; öteki client'larda durgun): `tilepichue x y resim renk 1`,
   `buttontileart ... resim renk resim_x resim_y 1`; açılır listede `select`'in `04` bayrağı `optiontile`'ları döndürür.
+- İkon `icon x y ikon boyut [renk]` (sadece TX client'ına gider) ve ikonlu düğme `iconbutton x y w h bas sayfa kod stil
+  renk ikon metin`: ikon client'ın içindedir, adı `paket:ad` (`ti:home`, `fa-solid:trash`, `fa-brands:discord`; oyunda
+  `-iconbrowser` ile aranır), düğmede `-` ikonsuz. Stil `0` normal, `1` ana, `2` tehlikeli, `3` menü satırı (sayfası
+  açıkken vurgulu); renk `0` client'ın kendi rengi; cevap `button`'ınki gibi `ON=kod`. Argümanlar boşlukla. Öteki
+  client'larda `iconbutton` düz düğme ve sağında yazısı olur: dialog her client'ta çalışır. Client'ta olmayan ad soru
+  işareti çizilir, adı uydurma. Örneği paketin `d_helppage`'i.
 - Eşya bırakılan alan `dropbox x y w h kod` (sadece TX client'ına gider, öteki client'larda yok): oyuncu alana eşya
   bırakınca düğme bölümünün `ON=kod`'u çalışır (PREBUTTON da), ARGO eşya (düğmeye basılınca boş: `IF !(<ARGO>)`),
   ARGN2/ARGN3 alanın içindeki nokta. Eşya oyuncunun imlecindedir, çantasında değil: script onu koyar (`CONT=`),
