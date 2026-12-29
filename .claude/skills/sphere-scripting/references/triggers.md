@@ -203,6 +203,7 @@ Eşya tetikleyicilerinin `@Item...` biçimi (ör. `@ItemDClick`, `@ItemEquip`) k
 - `@SpellEffectTick`: A spell is going to tick and have an effect on me.
 - `@SpellFail`: The spell failed
 - `@SpellInterrupt`: The spell was interrupted
+- `@SpellResist`: 0.56TX: resist zarından önce (SpellResistMode); tablo sıralı aranır
 - `@SpellSelect`: Selected a spell
 - `@SpellSuccess`: The spell succeeded
 - `@SpellTargetCancel`: cancelled spell target
@@ -323,6 +324,7 @@ Atan karakterin `@Spell...` karşılıkları karakter listesinde.
 - `@EFFECTREMOVE`
 - `@EFFECTTICK`
 - `@FAIL`
+- `@RESIST`: 0.56TX: resist zarından önce (SpellResistMode)
 - `@SELECT`
 - `@START`
 - `@SUCCESS`
